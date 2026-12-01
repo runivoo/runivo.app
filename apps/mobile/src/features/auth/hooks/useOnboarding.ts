@@ -5,6 +5,7 @@ import { track } from '@shared/services/analytics';
 import { supabase } from '@shared/services/supabase';
 import { saveOnboardingData, saveIdentity } from '../services/onboardingService';
 import { stepsFor, type OnboardingData, type OnboardingStepKey, type OnboardingVariant } from '../types';
+import { PLATFORM } from '../../../config/platform';
 
 const DEFAULT_DATA: OnboardingData = {
   lastKnownLocation: null, country: null,
@@ -55,7 +56,7 @@ export function useOnboarding(): OnboardingState {
       track('onboarding_variant', { variant: pick });
     }).catch(() => {});
   }, []);
-  const STEPS = stepsFor(variant, data.goal);
+  const STEPS = stepsFor(variant, data.goal, PLATFORM.hasHealthStore);
 
   // Draft: answers and step survive the app being killed mid-onboarding (an OS kill at step 7
   // used to send people back to step 1). Keyed by account so another user on this phone never

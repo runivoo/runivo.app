@@ -74,5 +74,7 @@ describe('steps', () => {
   it('only asks about a race for the race goal', () => {
     expect(stepsFor('full', 'race').some(s => (s.key as string) === 'race')).toBe(false); // the race is picked in plan setup
     expect(stepsFor('short', 'race').some(s => s.key === 'health')).toBe(false);
+    expect(stepsFor('full', null, false).some(s => s.key === 'health')).toBe(false); // no health store (Android)
+    expect(stepsFor('full', null, true).some(s => s.key === 'health')).toBe(true);
   });
 });

@@ -1,14 +1,11 @@
 /**
- * healthService — writes completed runs to Apple Health (iOS) or
- * Google Health Connect (Android).
+ * healthService — writes completed runs to Apple Health and reads past
+ * workouts from it (iOS only; PLATFORM.hasHealthStore).
  *
- * iOS:     @kingstinct/react-native-healthkit (HealthKit) — a real, installed
- *          hard dependency (see app.config.ts's plugin entry + Info.plist
- *          strings). Its non-iOS build is a safe no-op module, so it's fine
- *          to import statically rather than dynamically.
- * Android: react-native-health-connect (Health Connect API, Android 14+) —
- *          an optional peer dependency, dynamically imported below; a
- *          silent no-op if not installed or the device doesn't support it.
+ * @kingstinct/react-native-healthkit is a real, installed dependency (see the
+ * plugin entry and Info.plist strings in app.config.ts). Its non-iOS build is a
+ * safe no-op module, so it is imported statically. Android has no health store
+ * yet: Health Connect will be added here, behind the same two public functions.
  *
  * Usage (call once after a run finishes):
  *   await writeRunToHealth({ startTime, endTime, distanceMeters, calories })
@@ -17,13 +14,13 @@
  *   const workouts = await readRecentWorkouts(30)
  */
 
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@shared/services/supabase';
 import * as HealthKit from '@kingstinct/react-native-healthkit';
 import { WorkoutActivityType, WorkoutTypeIdentifier } from '@kingstinct/react-native-healthkit';
 import type { ObjectTypeIdentifier, SampleTypeIdentifierWriteable } from '@kingstinct/react-native-healthkit';
 import { captureHandledError } from '@shared/services/errorReporting';
+import { PLATFORM } from '../../config/platform';
 
 export interface HealthRun {
   startTime:      number;  // unix ms
@@ -44,15 +41,6 @@ export function appleWorkoutType(activityType: string | undefined): WorkoutActiv
   }
 }
 
-/** Health Connect ExerciseSessionRecord types (RUNNING 56, WALKING 79, BIKING 8, HIKING 37). */
-export function healthConnectExerciseType(activityType: string | undefined): number {
-  switch (activityType) {
-    case 'walk':  return 79;
-    case 'hike':  return 37;
-    case 'cycle': return 8;
-    default:      return 56;
-  }
-}
 
 // ── Consent: only write while Apple Health is connected in Runivo (B08) ───────
 // "Disconnect" in Connected devices used to change a database row only; every
@@ -203,80 +191,6 @@ async function readAppleHealthWorkouts(days: number): Promise<HealthWorkout[]> {
   }
 }
 
-// ── Android — Health Connect ──────────────────────────────────────────────────
-
-async function writeRunToHealthConnect(run: HealthRun): Promise<void> {
-  try {
-    const {
-      initialize,
-      requestPermission,
-      insertRecords,
-    } = await import('react-native-health-connect' as any);
-
-    const initialized = await initialize();
-    if (!initialized) return;
-
-    await requestPermission([
-      { accessType: 'write', recordType: 'ExerciseSession' },
-      { accessType: 'write', recordType: 'Distance' },
-    ]);
-
-    await insertRecords([
-      {
-        recordType: 'ExerciseSession',
-        startTime:  new Date(run.startTime).toISOString(),
-        endTime:    new Date(run.endTime).toISOString(),
-        exerciseType: healthConnectExerciseType(run.activityType),
-        title:      'Runivo activity',
-      },
-      {
-        recordType: 'Distance',
-        startTime:  new Date(run.startTime).toISOString(),
-        endTime:    new Date(run.endTime).toISOString(),
-        distance: { value: run.distanceMeters, unit: 'meters' },
-      },
-    ]);
-  } catch (err) {
-    captureHandledError(err, { domain: 'health', operation: 'write-run-to-health-connect' });
-  }
-}
-
-async function readHealthConnectWorkouts(days: number): Promise<HealthWorkout[]> {
-  try {
-    const {
-      initialize,
-      requestPermission,
-      readRecords,
-    } = await import('react-native-health-connect' as any);
-
-    const initialized = await initialize();
-    if (!initialized) return [];
-
-    await requestPermission([
-      { accessType: 'read', recordType: 'ExerciseSession' },
-    ]);
-
-    const startTime = new Date(Date.now() - days * 86_400_000).toISOString();
-    const endTime   = new Date().toISOString();
-
-    const { records } = await readRecords('ExerciseSession', {
-      timeRangeFilter: { operator: 'between', startTime, endTime },
-    });
-
-    return (records ?? [])
-      .filter((r: any) => r.exerciseType === healthConnectExerciseType('run'))
-      .map((r: any) => ({
-        startTime:      new Date(r.startTime).getTime(),
-        endTime:        new Date(r.endTime).getTime(),
-        distanceMeters: 0,  // Distance is a separate record type
-        source:         r.metadata?.dataOrigin ?? 'Health Connect',
-      }));
-  } catch (err) {
-    captureHandledError(err, { domain: 'health', operation: 'read-health-connect-workouts' });
-    return [];
-  }
-}
-
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
@@ -285,13 +199,9 @@ async function readHealthConnectWorkouts(days: number): Promise<HealthWorkout[]>
  */
 export async function writeRunToHealth(run: HealthRun): Promise<void> {
   // Treadmill runs are typed in by hand; nothing measured to save.
-  if (run.activityType === 'treadmill') return;
+  if (!PLATFORM.hasHealthStore || run.activityType === 'treadmill') return;
   if (!(await healthWriteAllowed())) return;
-  if (Platform.OS === 'ios') {
-    await writeRunToAppleHealth(run);
-  } else if (Platform.OS === 'android') {
-    await writeRunToHealthConnect(run);
-  }
+  await writeRunToAppleHealth(run);
 }
 
 /**
@@ -299,10 +209,5 @@ export async function writeRunToHealth(run: HealthRun): Promise<void> {
  * Returns [] if the SDK is unavailable or permission is denied.
  */
 export async function readRecentWorkouts(days = 30): Promise<HealthWorkout[]> {
-  if (Platform.OS === 'ios') {
-    return readAppleHealthWorkouts(days);
-  } else if (Platform.OS === 'android') {
-    return readHealthConnectWorkouts(days);
-  }
-  return [];
+  return PLATFORM.hasHealthStore ? readAppleHealthWorkouts(days) : [];
 }

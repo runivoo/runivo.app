@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { appAlert } from '@mobile/shared/components/AppAlert';
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Heart, Pulse, TrendUp, Brain, DeviceMobile, Check, X, ArrowClockwise } from 'phosphor-react-native';
@@ -24,6 +24,7 @@ import {
 import { getOAuthAuthUrl, completeOAuthCallback, disconnectOAuth } from '../services/deviceOAuthService';
 import { ScreenHeader } from '@mobile/shared/components/ScreenHeader';
 import { FEATURES } from '../../../config/features';
+import { PLATFORM } from '../../../config/platform';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -35,7 +36,8 @@ interface DeviceInfo {
   name:           string;
   logo:           string;
   description:    string;
-  iosOnly?:       boolean;
+  /** Shown only where the phone has a health store (PLATFORM.hasHealthStore). */
+  healthStore?:   boolean;
   oauthProvider?: string;
 }
 
@@ -45,7 +47,7 @@ const DEVICES: DeviceInfo[] = [
     name:        'Apple Health',
     logo:        '__heart__',
     description: 'Sync runs automatically from the Health app.',
-    iosOnly:     true,
+    healthStore: true,
   },
   {
     key:           'garmin',
@@ -75,7 +77,7 @@ const DEVICES: DeviceInfo[] = [
  * partner keys (FEATURES.WATCH_OAUTH): no "Coming soon" rows (App Review 2.1).
  */
 const VISIBLE_DEVICES = DEVICES.filter(d =>
-  d.oauthProvider ? FEATURES.WATCH_OAUTH : (!d.iosOnly || Platform.OS === 'ios'));
+  d.oauthProvider ? FEATURES.WATCH_OAUTH : (!d.healthStore || PLATFORM.hasHealthStore));
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -163,11 +165,6 @@ function DeviceCard({
         <View style={{ flex: 1 }}>
           <View style={ss.nameRow}>
             <Text style={ss.deviceName}>{device.name}</Text>
-            {device.iosOnly && Platform.OS !== 'ios' && (
-              <View style={ss.iosPill}>
-                <Text style={ss.iosPillText}>iOS</Text>
-              </View>
-            )}
             {isConnected && (
               <View style={[ss.connectedPill, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
                 <Check size={9} color={C.green} weight="regular" />
@@ -196,7 +193,7 @@ function DeviceCard({
         <View style={ss.btnRow}>
           {isConnected && (
             <>
-              {device.iosOnly && onSync && (
+              {device.healthStore && onSync && (
                 <Pressable hitSlop={8}
                   style={ss.iconBtn}
                   onPress={onSync}
@@ -268,7 +265,7 @@ export default function ConnectedDevicesScreen() {
 
   // Load Apple Health status
   const loadAppleHealth = useCallback(async () => {
-    if (Platform.OS !== 'ios') {
+    if (!PLATFORM.hasHealthStore) {
       setAhStatus('unavailable');
       return;
     }
@@ -546,9 +543,6 @@ function mkStyles(C: AppColors) { return StyleSheet.create({
   nameRow:     { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   deviceName:  { fontFamily: Fonts.medium, fontSize: 13, color: C.black },
   deviceDesc:  { fontFamily: Fonts.regular, fontSize: 11, color: C.muted },
-
-  iosPill:     { backgroundColor: C.mid, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
-  iosPillText: { fontFamily: Fonts.medium, fontSize: 11, color: C.muted},
 
   connectedPill:     { backgroundColor: C.greenLo, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
   connectedPillText: { fontFamily: Fonts.medium, fontSize: 11, color: C.green},
