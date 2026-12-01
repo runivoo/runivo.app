@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { GoogleIcon, AppleIcon } from '@mobile/shared/components/BrandIcons';
+import { GoogleIcon } from '@mobile/shared/components/BrandIcons';
+import { PLATFORM } from '../../../config/platform';
 import {
   View, Text, TextInput, Pressable, ScrollView, StyleSheet,
-  ActivityIndicator, Platform,
+  ActivityIndicator,
 } from 'react-native';
 import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, withDelay,
@@ -113,7 +114,7 @@ export default function LoginForm({
         </View>
 
         <Animated.View style={[s.socialRow, socialAnim]}>
-          {Platform.OS === 'ios' ? (
+          {PLATFORM.canSignInWithApple && (
             // Apple's App Review Guidelines require the native, Apple-rendered
             // button for Sign in with Apple — not a custom-styled lookalike.
             <View style={[s.socialBtn, s.appleNativeBtnWrap, socialLoading && { opacity: 0.5 }]} pointerEvents={socialLoading ? 'none' : 'auto'}>
@@ -125,13 +126,6 @@ export default function LoginForm({
                 onPress={() => handleSocialSignIn('apple')}
               />
             </View>
-          ) : (
-            <Pressable style={s.socialBtn} onPress={() => handleSocialSignIn('apple')} disabled={!!socialLoading}>
-              {socialLoading === 'apple'
-                ? <ActivityIndicator size="small" color={C.t1} />
-                : <AppleIcon color={C.t1} />}
-              <Text style={s.socialText}>Apple</Text>
-            </Pressable>
           )}
           <Pressable style={s.socialBtn} onPress={() => handleSocialSignIn('google')} disabled={!!socialLoading}>
             {socialLoading === 'google'

@@ -6,7 +6,8 @@
  */
 import { RunivoMark } from '@mobile/shared/components/RunivoMark';
 import { appAlert } from '@mobile/shared/components/AppAlert';
-import { GoogleIcon, AppleIcon } from '@mobile/shared/components/BrandIcons';
+import { GoogleIcon } from '@mobile/shared/components/BrandIcons';
+import { PLATFORM } from '../../../config/platform';
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -99,7 +100,7 @@ export default function AuthScreen({ mode }: Props) {
             <Text style={s.sub}>One tap to start. No passwords to remember.</Text>
 
             <View style={s.stack}>
-              {Platform.OS === 'ios' && (
+              {PLATFORM.canSignInWithApple && (
                 <View style={[s.appleWrap, social && s.dim]} pointerEvents={social ? 'none' : 'auto'}>
                   <AppleAuthentication.AppleAuthenticationButton
                     buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -114,12 +115,6 @@ export default function AuthScreen({ mode }: Props) {
                 {social === 'google' ? <ActivityIndicator color={C.t1} /> : <GoogleIcon />}
                 <Text style={s.pillLightText}>Continue with Google</Text>
               </Pressable>
-              {Platform.OS !== 'ios' && (
-                <Pressable style={({ pressed }) => [s.pill, s.pillLight, pressed && s.pressed]} onPress={() => socialSignIn('apple')} disabled={!!social}>
-                  {social === 'apple' ? <ActivityIndicator color={C.t1} /> : <AppleIcon color={C.t1} />}
-                  <Text style={s.pillLightText}>Continue with Apple</Text>
-                </Pressable>
-              )}
               <Pressable style={({ pressed }) => [s.pill, s.pillDark, pressed && s.pressed]} onPress={() => a.setStage('phone')}>
                 <Phone size={18} color={C.alwaysLight} strokeWidth={2.2} />
                 <Text style={s.pillDarkText}>Continue with phone</Text>
