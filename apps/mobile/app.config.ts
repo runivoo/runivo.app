@@ -283,8 +283,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         background: false,
       },
     ],
-    // Health Connect: adds the permission-rationale intent filter and activity alias.
-    'react-native-health-connect',
+    // Health Connect: the privacy-policy screen Health Connect links to (Play requirement).
+    './plugins/withHealthConnect',
     // Health Connect's client library needs Android 8 (API 26) or newer.
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
     '@maplibre/maplibre-react-native',
