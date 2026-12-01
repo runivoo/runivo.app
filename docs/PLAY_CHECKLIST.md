@@ -45,6 +45,8 @@ Status: **Done** = in the repo. **You** = needs Play Console, Firebase, EAS or a
 |---|---|---|
 | App access | "All or some functionality is restricted": give the review demo account (same as `APP_REVIEW_NOTES.md`) | **You** |
 | Ads | No ads | Done |
+| Advertising ID | No. The AD_ID permission is blocked in `app.config.ts` | **You** (answer the form) |
+| AI-generated content | PaceX replies can be reported in the app: long-press a reply (chat, run debrief) → reason. Reports land in `ai_reports` | Done |
 | Content rating | IARC questionnaire: users interact (feed, comments, club chat), share location with friends only when they turn it on, no violence, no gambling | **You** |
 | Target audience | 13 and over (age screen refuses under 13) | **You** |
 | News app | No | **You** |
@@ -79,7 +81,7 @@ Must match [the privacy policy](../apps/web/app/privacy/page.tsx). Data is encry
 | Check | How to verify | Status |
 |---|---|---|
 | Target API level | The built AAB targets the level Play currently requires (Expo SDK 55 default) | **You** (check in Play after upload) |
-| Permissions | Fine/coarse location, foreground service (location), camera, notifications, calendar, vibrate, boot completed, Health Connect (read/write exercise and distance, write active calories). Blocked: background location, media, storage reads, microphone (`app.config.ts`) | Done |
+| Permissions | Fine/coarse location, foreground service (location), camera, notifications, calendar, vibrate, boot completed, Health Connect (read/write exercise and distance, write active calories). Blocked: background location, media, storage reads, microphone, draw over apps, advertising ID (`app.config.ts`) | Done |
 | Push | Firebase Android app + `GOOGLE_SERVICES_JSON` EAS file variable + FCM v1 key in EAS | **You** |
 | Maps | `EXPO_PUBLIC_MAP_TILE_KEY` set for the store build (same as iOS) | **You** |
 | Pre-launch report | No crashes, no blocking accessibility issues | **Open** |

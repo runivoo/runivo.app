@@ -60,3 +60,16 @@ export async function fetchMyBlockedIds(): Promise<Set<string>> {
   const { data } = await supabase.from('user_blocks').select('blocked_id').eq('blocker_id', user.id);
   return new Set((data ?? []).map(r => r.blocked_id as string));
 }
+
+/** Reasons offered when reporting a PaceX reply (018_ai_reports). */
+export type AiReportReason = 'harmful' | 'offensive' | 'wrong' | 'other';
+export const AI_REPORT_REASONS: { id: AiReportReason; label: string }[] = [
+  { id: 'harmful',   label: 'Unsafe or harmful advice' },
+  { id: 'offensive', label: 'Offensive or inappropriate' },
+  { id: 'wrong',     label: 'Wrong or made up' },
+  { id: 'other',     label: 'Something else' },
+];
+
+/** Report a PaceX reply by its text (Google Play AI-generated content policy). */
+export const reportAiReply = (content: string, reason: AiReportReason) =>
+  call('report_ai_reply', { p_content: content.slice(0, 8000), p_reason: reason });

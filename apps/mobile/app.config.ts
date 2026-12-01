@@ -180,6 +180,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.RECORD_AUDIO',
       // From the React Native template ("draw over other apps"); Runivo never uses it.
       'android.permission.SYSTEM_ALERT_WINDOW',
+      // No ads and no advertising ID. Blocked so no library can add it, matching the
+      // Play Console "Advertising ID: No" answer (docs/PLAY_CHECKLIST.md).
+      'com.google.android.gms.permission.AD_ID',
     ],
     // Firebase config for push (FCM). Supplied at build time as an EAS file
     // environment variable, never committed. Builds without it simply have no push.
