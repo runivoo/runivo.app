@@ -1,3 +1,4 @@
+import { appAlert } from '@mobile/shared/components/AppAlert';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@shared/services/supabase';
 import type { AppNotification } from '../types';
@@ -44,8 +45,12 @@ export function useNotifications(): NotificationsState {
   const markAllRead = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
-    await markAllNotificationsRead(session.user.id);
-    setNotifs(prev => prev.map(n => ({ ...n, read: true })));
+    try {
+      await markAllNotificationsRead(session.user.id);
+      setNotifs(prev => prev.map(n => ({ ...n, read: true })));
+    } catch {
+      appAlert("Couldn't mark them as read", 'Check your connection and try again.');
+    }
   }, []);
 
   const refresh = useCallback(() => load(true), [load]);

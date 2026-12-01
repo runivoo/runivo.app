@@ -10,8 +10,8 @@ import { ModalSheet } from '@mobile/shared/components/ModalSheet';
 const BENEFITS: Array<{ Icon: Icon; text: string }> = [
   { Icon: Shield,    text: 'Territory alerts when rivals attack your zones' },
   { Icon: Fire,      text: 'Streak reminders to keep your run days on track' },
-  { Icon: Lightning, text: 'Mission resets every morning at 6 AM' },
-  { Icon: Heart,     text: 'Weekly training summary every Sunday' },
+  { Icon: Lightning, text: 'Fresh daily missions every midnight' },
+  { Icon: Heart,     text: 'Your weekly summary every Monday morning' },
 ];
 
 interface Props {

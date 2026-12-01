@@ -80,6 +80,11 @@ export const STATIC_PAGES: PageEntry[] = [
     description: 'The terms and conditions for using the Runivo app and website, including accounts, PACE and what we expect from the community.',
     updated: SITE_UPDATED, priority: 0.3, changeFrequency: 'yearly',
   },
+  {
+    path: '/security', title: 'Security and responsible disclosure', kicker: 'Security',
+    description: 'How to report a security problem in Runivo, what we promise in return, and what is in scope.',
+    updated: SITE_UPDATED, priority: 0.3, changeFrequency: 'yearly',
+  },
 ];
 
 export const staticPage = (path: string): PageEntry => {

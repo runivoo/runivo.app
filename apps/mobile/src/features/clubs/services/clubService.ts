@@ -115,14 +115,28 @@ export async function joinClub(clubId: string, userId: string): Promise<{ error:
  * gated clubs were unjoinable through the app.
  */
 export async function requestToJoinClub(clubId: string, userId: string): Promise<{ ok: boolean }> {
-  const { error } = await supabase
+  const insert = () => supabase
     .from('club_join_requests')
     .insert({ club_id: clubId, user_id: userId, status: 'pending' });
-  // A unique-constraint violation means a request already exists (pending, or a
-  // past rejection) — treat that as an idempotent success rather than a failure;
-  // an upsert-based reset would need club-admin UPDATE rights the requester
-  // doesn't have under RLS.
-  return { ok: !error || error.code === '23505' };
+  const { error } = await insert();
+  if (!error) return { ok: true };
+  if (error.code !== '23505') return { ok: false };
+
+  // One row per runner per club. A request that is still pending is already what
+  // the runner wants. An old decision (declined, or accepted and then left) is
+  // deleted (a runner may delete their own request) and asked again, so the club
+  // sees a fresh request instead of the runner being told "sent" for nothing.
+  const { data: existing } = await supabase
+    .from('club_join_requests')
+    .select('id, status')
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (existing?.status === 'pending') return { ok: true };
+  const removed = await supabase.from('club_join_requests').delete().eq('id', existing?.id ?? '');
+  if (removed.error) return { ok: false };
+  const retry = await insert();
+  return { ok: !retry.error };
 }
 
 /**

@@ -1,6 +1,7 @@
 /** Everything startRun needs before the clock and the GPS watcher begin. */
 import { Platform } from 'react-native';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import { activateKeepAwakeAsync } from 'expo-keep-awake';
 import { track } from '@shared/services/analytics';
 import { getSettings } from '@shared/services/store';
@@ -19,16 +20,13 @@ export async function prepareRunStart(s: RunSession, ui: RunUi, activityType: st
     return null;
   }
 
-  // iOS tracks with the screen locked on "While Using" (background mode + the blue
-  // indicator), so it never asks for "Always". Android needs background location for
-  // that; if refused, foreground tracking still works and the runner is told.
+  // Both platforms track with the screen locked on "While using": iOS through its
+  // location background mode, Android through the location foreground service, whose
+  // notification needs notification permission (Android 13+) to be visible.
   if (Platform.OS === 'android') {
-    const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
-    ui.setBackgroundWarning(bg?.status === 'granted' ? null
-      : "Screen-off tracking is off. Keep Runivo open, or allow location 'All the time' in Settings.");
-  } else {
-    ui.setBackgroundWarning(null);
+    await Notifications.requestPermissionsAsync().catch(() => null);
   }
+  ui.setBackgroundWarning(null);
 
   const settings = await getSettings().catch(() => null);
   const gpsAccuracy = resolveGpsAccuracy(settings?.gpsAccuracy ?? 'high');

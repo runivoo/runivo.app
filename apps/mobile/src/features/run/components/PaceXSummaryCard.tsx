@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
 import { Lock, ChevronRight } from '@mobile/shared/icons/lucideCompat';
 import { PaceXOrb } from '@mobile/shared/components/PaceXOrb';
+import { aiReportProps } from '@mobile/shared/lib/promptReport';
 import { usePostRunInsights } from '../hooks/usePostRunInsights';
 import { buildRunSummary, type RunSummaryInput } from '@shared/engine/runSummary';
 import { DEBRIEF_PAYWALL_AFTER_RUNS } from '@shared/engine/entitlements';
@@ -41,12 +42,12 @@ export default function PaceXSummaryCard({ runId, plus, runsCompleted, summary, 
       </View>
 
       {aiOn && insights ? (
-        <>
+        <Pressable {...aiReportProps([insights.praise, insights.analysis, insights.suggestion, insights.recovery].filter(Boolean).join('\n\n'))}>
           <Text style={s.lead}>{insights.praise}</Text>
           <Text style={s.body}>{insights.analysis}</Text>
           {!!insights.suggestion && <Text style={s.body}>{insights.suggestion}</Text>}
           {!!insights.recovery && <Text style={s.body}>{insights.recovery}</Text>}
-        </>
+        </Pressable>
       ) : (
         <>
           <Text style={s.lead}>{free.headline}</Text>

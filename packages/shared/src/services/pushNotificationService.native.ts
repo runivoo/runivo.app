@@ -68,7 +68,7 @@ async function ensureAndroidChannel(): Promise<void> {
     name:       'Runivo',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#D93518',
+    lightColor: '#F2A43A',
   });
 }
 

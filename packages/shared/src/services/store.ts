@@ -192,7 +192,7 @@ export interface StoredRun {
   heartRateAvg?: number;     // bpm, from wearable
   heartRateMax?: number;     // bpm, from wearable
   caloriesBurned?: number;   // kcal, from wearable
-  importSource?: string;     // 'apple_health' | 'garmin' | 'coros' | 'polar'
+  importSource?: string;     // 'apple_health' | 'health_connect' | 'garmin' | 'coros' | 'polar'
   externalId?: string;       // platform workout ID, prevents duplicate imports
   rivalZonesStolen?: number; // populated after process-run-territory resolves
   // Edited on the activity (20261112000004_activity_edit.sql).
@@ -843,7 +843,7 @@ export async function matchOrCreateRun(imported: {
   distanceMeters: number;
   durationSec: number;
   avgPace: string;
-  source: string;      // e.g. 'apple_health', 'garmin'
+  source: string;      // e.g. 'apple_health', 'health_connect', 'garmin'
   externalId?: string; // platform-specific workout ID to prevent re-imports
   heartRateAvg?: number;
   caloriesBurned?: number;

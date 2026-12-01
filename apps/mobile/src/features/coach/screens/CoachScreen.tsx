@@ -19,6 +19,7 @@ import { useCoachChat } from '../hooks/useCoachChat';
 import { useActivePlan } from '../hooks/useActivePlan';
 import { requestPostRunAnalysis } from '../services/coachService';
 import { CoachSessionCard } from '../components/CoachSessionCard';
+import { PlanChangeCard } from '../components/PlanChangeCard';
 import { parseCoachReply } from '@shared/engine/coachSession';
 import { CoachSidebar } from '../components/CoachSidebar';
 import { PaceAutoCard } from '../components/PaceAutoCard';
@@ -345,6 +346,7 @@ function CoachScreenInner() {
                     <View key={m.id}>
                       <View style={s.coachBubble}><Text style={s.coachText}>{r.text}</Text></View>
                       {r.session && <CoachSessionCard session={r.session} />}
+                      {r.change && <PlanChangeCard change={r.change} />}
                     </View>
                   );
                 })();

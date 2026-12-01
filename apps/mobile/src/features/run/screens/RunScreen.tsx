@@ -22,6 +22,7 @@ import { useLiveFriendRuns } from '../hooks/useLiveFriendRuns';
 import { CheerSheet, type CheerTarget } from '@features/cheers/CheerSheet';
 import ActivityModal from '../components/ActivityModal';
 import RouteModal    from '../components/RouteModal';
+import { KeepRunningSheet, useKeepRunningPrompt } from '../components/KeepRunningSheet';
 
 
 function gpsColor(C: AppColors, status: string, acc: number | null): string {
@@ -84,6 +85,8 @@ export default function RunScreen() {
   // This is the setup screen's preview. It stays mounted under the live run screen,
   // which has its own pacer, so it must go quiet there or every beat would click twice.
   const pacer = useBeatPacer({ running: useIsFocused() });
+  const keepRunning = useKeepRunningPrompt();
+  const begin = () => startRun(mapStyle, { enabled: pacer.enabled, pace: pacer.pace });
 
 
   return (
@@ -126,7 +129,7 @@ export default function RunScreen() {
         streakDays={streakDays}
         onRoutePress={openRouteModal}
         nearbyLine={nearbyLine}
-        onStartPress={() => startRun(mapStyle, { enabled: pacer.enabled, pace: pacer.pace })}
+        onStartPress={() => keepRunning.gate(begin)}
       />
       <SportSheet
         visible={sportsOpen} current={activityType} onClose={() => setSportsOpen(false)}
@@ -153,6 +156,7 @@ export default function RunScreen() {
         onClose={() => setShowRouteModal(false)}
       />
       <CheerSheet target={cheerFor} onClose={() => setCheerFor(null)} />
+      <KeepRunningSheet visible={keepRunning.visible} onClose={keepRunning.close} onStart={begin} />
     </View>
   );
 }

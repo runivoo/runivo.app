@@ -19,7 +19,7 @@ const FOOD_SCAN_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/
 export async function parseRequest(req: Request): Promise<RequestBody> {
   const body = await req.json().catch(() => null) as RequestBody | null;
   if (!body || typeof body !== 'object') throw textResponse(400, 'Invalid JSON');
-  const { feature, runId, message, goal } = body;
+  const { feature, runId, message, goal, localDate } = body;
 
   if (!feature) throw textResponse(400, 'Missing feature');
   if (typeof feature !== 'string' || !FEATURES.has(feature)) throw textResponse(400, 'Unknown feature');
@@ -28,6 +28,9 @@ export async function parseRequest(req: Request): Promise<RequestBody> {
   }
   if (goal !== undefined && (typeof goal !== 'string' || goal.length > MAX_GOAL_CHARS)) {
     throw textResponse(400, 'Invalid goal');
+  }
+  if (localDate !== undefined && (typeof localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(localDate))) {
+    throw textResponse(400, 'Invalid localDate');
   }
   if (runId !== undefined && (typeof runId !== 'string' || runId.length > MAX_RUN_ID_CHARS)) {
     throw textResponse(400, 'Invalid runId');

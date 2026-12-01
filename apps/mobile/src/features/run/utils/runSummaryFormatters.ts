@@ -64,7 +64,7 @@ export function rejectionText(reason: string): string {
   }
 }
 
-const IMPORT_SOURCES: Record<string, string> = { apple_health: 'Apple Health', garmin: 'Garmin', coros: 'COROS', polar: 'Polar' };
+const IMPORT_SOURCES: Record<string, string> = { apple_health: 'Apple Health', health_connect: 'Health Connect', garmin: 'Garmin', coros: 'COROS', polar: 'Polar' };
 
 /** "Today, 7:42 AM · Garmin" for the activity header. */
 export function whenLineFor(startMs: number, importSource?: string | null): string {

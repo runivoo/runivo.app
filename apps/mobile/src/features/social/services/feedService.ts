@@ -228,8 +228,13 @@ export async function addComment(postId: string, content: string): Promise<strin
 // RLS ("feed_posts: owner can delete") already scopes this to auth.uid() —
 // this can't delete anyone else's post regardless of what postId is passed.
 export async function deletePost(postId: string): Promise<void> {
+  // Read the photo paths first: once the row is gone nothing points at the files, and
+  // they would stay in storage until the account is deleted.
+  const { data: row } = await supabase.from('feed_posts').select('photo_paths').eq('id', postId).maybeSingle();
   const { error } = await supabase.from('feed_posts').delete().eq('id', postId);
   if (error) throw error;
+  const paths = (row?.photo_paths as string[] | null) ?? [];
+  if (paths.length > 0) supabase.storage.from('feed').remove(paths).catch(() => { /* best effort: the post is already gone */ });
 }
 
 export async function reportPost(postId: string, reason: string): Promise<void> {

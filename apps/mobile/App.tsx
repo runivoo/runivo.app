@@ -143,10 +143,12 @@ function Root({ fontsReady }: { fontsReady: boolean }) {
       })
       .catch(async () => {
         if (cancelled) return;
-        // Server unreachable: do not lock a returning runner out; the screen is asked again next launch.
-        setNeedsAgeGate(false);
-        // Unknown server state: finished onboarding on this phone counts.
+        // Server unreachable. A returning runner who finished onboarding on this phone has
+        // already been through the age screen, so do not lock them out. A brand-new account
+        // has not: it still gets the age question (answering it needs a connection anyway).
         const localProfile = await getProfile().catch(() => undefined);
+        setNeedsAgeGate(!localProfile?.onboardingCompletedAt);
+        // Unknown server state: finished onboarding on this phone counts.
         if (localProfile?.onboardingCompletedAt) { setNeedsOnboarding(false); return; }
         return getPlayer()
           .then(player => setNeedsOnboarding(!player))

@@ -14,6 +14,8 @@ export interface RequestBody {
   planId?:       string;
   imageBase64?:  string;
   mediaType?:    string;
+  /** The runner's calendar day (YYYY-MM-DD) from their phone. */
+  localDate?:    string;
 }
 
 export interface WeeklyBriefPayload {
@@ -90,6 +92,8 @@ export interface PlanCompliance {
   sessionsCompletedThisWeek: number;
   sessionsMissedThisWeek: number;
   kmActualThisWeek: number;
+  /** Distance the plan asks for this week (skipped sessions not counted). */
+  kmPlannedThisWeek: number;
   streakDays: number;
   consistencyLast8Weeks: number[];
   avgConsistencyLast8Weeks: number | null;
@@ -146,6 +150,8 @@ export interface ShoeContext {
 
 /** Everything the handlers know about the runner, built once per request. */
 export interface UserContext {
+  /** The runner's calendar day (their phone's date when plausible, else UTC). */
+  today: string;
   runs90d: RunRecord[];
   totalKm90d: number;
   weeklyKm: number;

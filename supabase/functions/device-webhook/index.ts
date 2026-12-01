@@ -181,7 +181,12 @@ async function matchOrEnrichRun(
   }
   const track = activity.track ?? [];
 
-  const { data: newRun } = await supabase
+  // avg_pace is required (min:sec per km as text). Columns are the ones `runs` really has:
+  // an earlier version wrote `source` and `synced`, which do not exist, so every insert failed.
+  const secPerKm = activity.durationSec / (activity.distanceM / 1000);
+  const avgPace = `${Math.floor(secPerKm / 60)}:${String(Math.round(secPerKm % 60)).padStart(2, '0')}`;
+
+  const { data: newRun, error: insertError } = await supabase
     .from('runs')
     .insert({
       user_id:         userId,
@@ -190,19 +195,20 @@ async function matchOrEnrichRun(
       started_at:      activity.startedAt,
       finished_at:     new Date(new Date(activity.startedAt).getTime() + activity.durationSec * 1000).toISOString(),
       activity_type:   sport,
-      // The integrity trigger (B7) checks this track like a phone run's.
-      gps_points:      track.length ? track : null,
+      avg_pace:        avgPace,
+      // The integrity trigger (B7) checks this track like a phone run's. The column cannot be null.
+      gps_points:      track,
       avg_hr:          activity.avgHr,
       max_hr:          activity.maxHr,
       avg_cadence:     activity.avgCadence,
       elevation_gain_m: activity.elevationGainM,
       hrv_ms:          activity.hrvMs,
       calories_kcal:   activity.caloriesKcal,
-      source:          'device_import',
-      synced:          true,
+      import_source:   'garmin',
     })
     .select('id')
     .single();
+  if (insertError) console.warn('[device-webhook] could not save the watch run:', insertError.message);
 
   if (newRun?.id && track.length >= 10) {
     await playTheGame(newRun.id, userId, track, sport, activity);

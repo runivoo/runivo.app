@@ -20,10 +20,13 @@ import { kindColor } from '../sessionLook';
 import { fmtRaceDate } from '../services/raceService';
 import { useTheme, Fonts, type AppColors } from '@theme';
 import {
-  RACE_LABEL, fmtBand, fmtDuration, weekOf, isMissed, easeNextDays, rebuildForDate, PLAN_WEEKS,
+  RACE_LABEL, fmtBand, fmtDuration, weekOf, isMissed, rebuildForDate, PLAN_WEEKS,
   addDays, weekday, daysBetween, sessionOn,
 } from '@shared/engine/training';
-import { fetchActivePlan, getCachedPlan, savePlan, endPlan, localToday, catchUpPlan, type ActivePlan } from '../services/planService';
+import {
+  fetchActivePlan, getCachedPlan, savePlan, endPlan, localToday, catchUpPlan, applyChangeToPlan, undoChange, type ActivePlan,
+} from '../services/planService';
+import type { PlanChange } from '@shared/engine/planChanges';
 import { WeekCheckIn } from '../components/WeekCheckIn';
 import { PrimaryButton } from '@mobile/shared/components/PrimaryButton';
 import { Segmented } from '@mobile/shared/components/Segmented';
@@ -95,6 +98,7 @@ export default function TrainingPlanScreen() {
   const canMoveRace = (plan.goal ?? 'race') === 'race' && daysToRace > 7;
   const menu = () => appAlert('Plan', undefined, [
     ...(canMoveRace ? [{ text: 'Race date changed', onPress: () => { setMoveRace(plan.raceDate); setMoveMonth(monthOf(plan.raceDate)); } }] : []),
+    { text: 'Undo last change', onPress: undoLast },
     { text: 'Build a new plan', onPress: () => navigation.navigate('PlanBuilder') },
     { text: 'End this plan', style: 'destructive', onPress: () => appAlert(
       'End this plan?',
@@ -111,10 +115,41 @@ export default function TrainingPlanScreen() {
 
   const todaySession = all.find(x => x.date === today);
 
+  /** Applies a change the runner chose, then offers to undo it. Every change is recorded. */
+  const runChange = async (change: PlanChange) => {
+    try {
+      const r = await applyChangeToPlan(change, 'manual');
+      if (r.status !== 'applied') { appAlert('Nothing to change', 'There are no sessions coming up that this would change.'); return; }
+      const fresh = await fetchActivePlan().catch(() => null);
+      if (fresh) setAp(fresh);
+      appAlert(change.summary, r.lines.slice(0, 8).join('\n') + (r.lines.length > 8 ? `\n…and ${r.lines.length - 8} more` : ''), [
+        { text: 'Undo', style: 'cancel', onPress: () => { void undoLast(); } },
+        { text: 'OK' },
+      ]);
+    } catch { appAlert("Couldn't update your plan", 'Check your connection and try again.'); }
+  };
+
+  async function undoLast() {
+    try {
+      const r = await undoChange();
+      if (r.status === 'undone') {
+        const fresh = await fetchActivePlan().catch(() => null);
+        if (fresh) setAp(fresh);
+        appAlert('Undone', r.kept > 0 ? `${r.kept} session${r.kept === 1 ? ' was' : 's were'} left as they are because you changed ${r.kept === 1 ? 'it' : 'them'} since.` : 'Your plan is back as it was.');
+      } else appAlert('Nothing to undo', 'There is no recent change to undo.');
+    } catch { appAlert("Couldn't undo", 'Check your connection and try again.'); }
+  }
+
+  const rest = (days: number) => runChange({ summary: `Rest for ${days} days`, actions: [{ type: 'rest_days', days }] });
   const notFeeling = () => appAlert(
     'Not feeling 100%?',
-    'Every session in the next 7 days becomes an easy recovery run, about 30% shorter. Race day is never changed.',
-    [{ text: 'Cancel', style: 'cancel' }, { text: 'Ease my week', onPress: () => update({ ...ap, plan: easeNextDays(plan, today) }) }],
+    'Tell us how long you need. Races are never changed, and you can undo it. If pain is sharp or getting worse, stop running and see a doctor or physio.',
+    [
+      { text: 'Just a bit tired: ease my week', onPress: () => { void runChange({ summary: 'Ease this week', actions: [{ type: 'ease_week' }] }); } },
+      { text: 'Ill or injured: rest 3 days', onPress: () => { void rest(3); } },
+      { text: 'Ill or injured: rest 7 days', onPress: () => { void rest(7); } },
+      { text: 'Cancel', style: 'cancel' },
+    ],
   );
 
   return (

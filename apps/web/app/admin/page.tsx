@@ -28,6 +28,7 @@ import PeopleSection from '../../components/admin/sections/PeopleSection';
 import BroadcastsSection from '../../components/admin/sections/BroadcastsSection';
 import ModerationSection from '../../components/admin/sections/ModerationSection';
 import RacesSection from '../../components/admin/sections/RacesSection';
+import RedemptionsSection from '../../components/admin/sections/RedemptionsSection';
 import PartnersSection from '../../components/admin/sections/PartnersSection';
 import StoreSection from '../../components/admin/sections/StoreSection';
 import ChallengesSection from '../../components/admin/sections/ChallengesSection';
@@ -43,6 +44,7 @@ const SECTIONS: Record<AdminTab, () => React.ReactNode> = {
   people:     () => <PeopleSection />,
   activity:   () => <ActivitySection />,
   moderation: () => <ModerationSection />,
+  redemptions: () => <RedemptionsSection />,
   races:      () => <RacesSection />,
   partners:   () => <PartnersSection />,
   store:      () => <StoreSection />,

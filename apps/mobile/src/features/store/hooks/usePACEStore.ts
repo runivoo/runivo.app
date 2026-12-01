@@ -59,11 +59,14 @@ export async function loadRewards(): Promise<Reward[] | null> {
   if (!catalog.error && Array.isArray(catalog.data)) {
     return (catalog.data as Record<string, unknown>[]).map(mapCatalogRowToReward);
   }
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('pace_store_rewards')
-    .select('*')
+    // Named columns: static_code is server-only and `select *` is refused (migration 019).
+    .select('id, brand, title, description, pace_cost, tier, brand_color, brand_initial, value_label, category, status, sort_order, expires_at, created_at, updated_at, stock, partner_id, plus_only, min_rank, countries, cities, starts_at, code_mode, how_to_use, image_url')
     .neq('status', 'hidden')
     .order('sort_order', { ascending: true });
+  // Both the catalogue and the table failed: that is a failed load, not an empty store.
+  if (error) throw error;
   return data && data.length > 0 ? data.map(row => mapDbRowToReward(row as Record<string, unknown>)) : null;
 }
 
@@ -72,6 +75,8 @@ export function usePACEStore() {
   const [rewards, setRewards]             = useState<Reward[]>([]);
   // false until the first server answer, so the screen doesn't flash "no rewards" while loading.
   const [rewardsLoaded, setRewardsLoaded] = useState(false);
+  // True when the last load failed, so the screen says so instead of "no rewards".
+  const [loadError, setLoadError]         = useState(false);
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
   const [isRedeemVisible, setIsRedeemVisible] = useState(false);
 
@@ -95,7 +100,8 @@ export function usePACEStore() {
       // (There used to be a hardcoded sample reward here that nobody could redeem.)
       const loaded = await loadRewards();
       setRewards(loaded ?? []);
-    } catch { /* keep what is shown; a network error is not "no rewards" */ }
+      setLoadError(false);
+    } catch { setLoadError(true); /* keep what is shown; a network error is not "no rewards" */ }
     finally { setRewardsLoaded(true); }
   }, [loadPlayer]);
 
@@ -119,6 +125,6 @@ export function usePACEStore() {
 
   return {
     paceBalance, paceWeeklyEarned, capLimit, weeklyPct, runnerRank,
-    rewards, rewardsLoaded, selectedReward, isRedeemVisible, handleRedeem, closeRedeem, refresh,
+    rewards, rewardsLoaded, loadError, selectedReward, isRedeemVisible, handleRedeem, closeRedeem, refresh,
   };
 }

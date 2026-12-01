@@ -21,8 +21,7 @@
  * profiles are never changed.
  */
 
-import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { hasBearer } from '../_shared/auth.ts';
 import { decideTierUpdates, usersInEvent, isStaleEvent, expiryFor, type RCEvent } from '../_shared/rcTier.ts';
 
@@ -31,7 +30,7 @@ const supabase = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 );
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method !== 'POST') {
     return new Response('Method Not Allowed', { status: 405 });
   }
@@ -98,7 +97,7 @@ serve(async (req) => {
       console.error('[rc-webhook] DB update error:', error.message);
       return new Response('DB error', { status: 500 });
     }
-    // Structured log — see stripe-webhook's identical fix for rationale.
+    // Structured log, one line per tier change.
     console.log({ source: 'rc-webhook', userId: u.userId, newTier: u.tier, eventType: event.type });
   }
 

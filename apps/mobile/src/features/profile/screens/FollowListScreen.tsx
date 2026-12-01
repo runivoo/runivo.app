@@ -127,6 +127,7 @@ export function FollowListScreen({ mode }: { mode: FollowListMode }) {
       if (state === 'requested') { flip(entry.userId); appAlert('Request sent', `${entry.username} will see your request.`); }
     } catch {
       flip(entry.userId); // revert just this row, not a stale copy of the whole list
+      appAlert("Couldn't update that", 'Check your connection and try again.');
     } finally {
       inFlightRef.current.delete(entry.userId);
     }

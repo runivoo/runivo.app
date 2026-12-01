@@ -145,7 +145,7 @@ export function formatPlanSection(ctx: UserContext): string {
 Race: ${pc.race}` : ''}${pc.upcoming.length ? `
 Planned next (from their plan in the app):
 ${pc.upcoming.join('\n')}` : ''}
-This week: ${pc.sessionsCompletedThisWeek}/${pc.sessionsPlannedThisWeek} sessions completed, ${pc.kmActualThisWeek} km run${pc.sessionsMissedThisWeek > 0 ? `, ${pc.sessionsMissedThisWeek} missed` : ' — on track'}
+This week: ${pc.sessionsCompletedThisWeek}/${pc.sessionsPlannedThisWeek} sessions completed, ${pc.kmActualThisWeek} of ${pc.kmPlannedThisWeek} planned km run${pc.sessionsMissedThisWeek > 0 ? `, ${pc.sessionsMissedThisWeek} missed` : ' — on track'}
 Run streak: ${pc.streakDays} day${pc.streakDays !== 1 ? 's' : ''}${pc.avgConsistencyLast8Weeks !== null ? `
 Avg consistency last 8 weeks: ${pc.avgConsistencyLast8Weeks}%` : ''}`;
 }

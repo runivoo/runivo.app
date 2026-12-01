@@ -88,12 +88,18 @@ async function coachError(error: unknown): Promise<CoachError> {
   return new CoachError('offline', (error as Error)?.message ?? 'network');
 }
 
+/** The runner's own calendar day, so the coach's "today" is right in every timezone. */
+function localDate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export async function sendMessage(
   message: string,
   sessionToken: string,
 ): Promise<{ content: string; type?: string }> {
   const { data, error } = await supabase.functions.invoke('ai-coach', {
-    body:    { feature: 'coach_chat', message },
+    body:    { feature: 'coach_chat', message, localDate: localDate() },
     headers: { Authorization: `Bearer ${sessionToken}` },
   });
   if (error) throw await coachError(error);
@@ -113,7 +119,7 @@ export async function fetchCachedTrainingPlan(userId: string): Promise<TrainingP
 export async function requestWeeklyBrief(sessionToken: string): Promise<WeeklyBriefPayload | null> {
   try {
     const { data, error } = await supabase.functions.invoke('ai-coach', {
-      body:    { feature: 'weekly_brief' },
+      body:    { feature: 'weekly_brief', localDate: localDate() },
       headers: { Authorization: `Bearer ${sessionToken}` },
     });
     if (error) { await coachError(error); return null; }
@@ -128,7 +134,7 @@ export async function requestWeeklyBrief(sessionToken: string): Promise<WeeklyBr
 
 export async function requestPostRunAnalysis(runId: string, sessionToken: string): Promise<PostRunPayload | null> {
   const { data, error } = await supabase.functions.invoke('ai-coach', {
-    body:    { feature: 'post_run', runId },
+    body:    { feature: 'post_run', runId, localDate: localDate() },
     headers: { Authorization: `Bearer ${sessionToken}` },
   });
   if (error) throw await coachError(error);
@@ -138,7 +144,7 @@ export async function requestPostRunAnalysis(runId: string, sessionToken: string
 
 export async function requestNutritionAnalysis(sessionToken: string): Promise<{ content: string }> {
   const { data, error } = await supabase.functions.invoke('ai-coach', {
-    body:    { feature: 'nutrition_insights' },
+    body:    { feature: 'nutrition_insights', localDate: localDate() },
     headers: { Authorization: `Bearer ${sessionToken}` },
   });
   if (error) throw error;
@@ -147,7 +153,7 @@ export async function requestNutritionAnalysis(sessionToken: string): Promise<{ 
 
 export async function requestHabitTracking(sessionToken: string): Promise<{ content: string }> {
   const { data, error } = await supabase.functions.invoke('ai-coach', {
-    body:    { feature: 'habit_tracking' },
+    body:    { feature: 'habit_tracking', localDate: localDate() },
     headers: { Authorization: `Bearer ${sessionToken}` },
   });
   if (error) throw error;
@@ -157,7 +163,7 @@ export async function requestHabitTracking(sessionToken: string): Promise<{ cont
 export async function getQuickPrompts(sessionToken: string): Promise<QuickPrompt[]> {
   try {
     const { data, error } = await supabase.functions.invoke('ai-coach', {
-      body:    { feature: 'quick_prompts' },
+      body:    { feature: 'quick_prompts', localDate: localDate() },
       headers: { Authorization: `Bearer ${sessionToken}` },
     });
     if (error) throw error;
@@ -173,11 +179,13 @@ export async function getQuickPrompts(sessionToken: string): Promise<QuickPrompt
 }
 
 export async function loadMessageHistory(userId: string): Promise<CoachMessage[]> {
+  // The newest 50, shown oldest first. (Ordering ascending and cutting at 50 kept the
+  // OLDEST 50, so after 50 messages new replies vanished on reload.)
   const { data } = await supabase
     .from('coach_messages')
     .select('id, role, content, auto_triggered, created_at')
     .eq('user_id', userId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(50);
-  return (data ?? []) as CoachMessage[];
+  return ((data ?? []) as CoachMessage[]).reverse();
 }

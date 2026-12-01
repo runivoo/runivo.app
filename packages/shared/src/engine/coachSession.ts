@@ -7,6 +7,7 @@
  * text and checks it hard: it is model output, so anything malformed, out of
  * range or unknown is dropped rather than shown or saved.
  */
+import { parsePlanChange, type PlanChange } from './planChanges';
 import type { Session, SessionKind, Step, StepKind } from './training';
 
 export interface CoachSession {
@@ -21,6 +22,7 @@ export interface CoachSession {
 const KINDS: SessionKind[] = ['easy', 'long', 'tempo', 'intervals', 'recovery'];
 const STEP_KINDS: StepKind[] = ['warmup', 'run', 'recover', 'cooldown'];
 const BLOCK = /<session>([\s\S]*?)<\/session>/i;
+const CHANGE_BLOCK = /<plan_change>([\s\S]*?)<\/plan_change>/i;
 
 const num = (v: unknown, min: number, max: number): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
@@ -47,8 +49,19 @@ function parseStep(raw: unknown): Step | null {
   return step;
 }
 
-/** Splits a PaceX reply into its text and (if valid) its session card. */
-export function parseCoachReply(reply: string): { text: string; session: CoachSession | null } {
+/**
+ * Splits a PaceX reply into its text, its session card and its plan-change
+ * card (each only if valid). The change here is checked for shape only: the
+ * app checks it against the runner's plan before showing it (planChanges.ts).
+ */
+export function parseCoachReply(reply: string): { text: string; session: CoachSession | null; change: PlanChange | null } {
+  const cm = reply.match(CHANGE_BLOCK);
+  const change = cm ? parsePlanChange(cm[1]!) : null;
+  const rest = cm ? reply.replace(CHANGE_BLOCK, '').trim() : reply;
+  return { ...parseSessionCard(rest), change };
+}
+
+function parseSessionCard(reply: string): { text: string; session: CoachSession | null } {
   const m = reply.match(BLOCK);
   if (!m) return { text: reply, session: null };
   const text = reply.replace(BLOCK, '').trim();

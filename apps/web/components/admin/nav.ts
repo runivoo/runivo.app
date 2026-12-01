@@ -1,10 +1,10 @@
-import { BellRinging, Calendar, ChartBar, ClockCounterClockwise, Envelope, Flag, Globe, Handshake, ListChecks, ShoppingBag, SquaresFour, Target, Trophy, Users } from '@phosphor-icons/react/ssr';
+import { BellRinging, Calendar, ChartBar, ClockCounterClockwise, Envelope, Flag, Globe, Handshake, ListChecks, ShieldCheck, ShoppingBag, SquaresFour, Target, Trophy, Users } from '@phosphor-icons/react/ssr';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 
 /** The admin's sections. The order here is the order in the sidebar. */
 export type AdminTab =
   | 'overview' | 'website' | 'people' | 'activity'
-  | 'moderation' | 'races'
+  | 'moderation' | 'redemptions' | 'races'
   | 'partners' | 'store' | 'challenges' | 'reports' | 'campaigns'
   | 'events' | 'waitlist' | 'broadcasts';
 
@@ -25,6 +25,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Review',
     items: [
       { id: 'moderation', label: 'Moderation', Icon: Flag },
+      { id: 'redemptions', label: 'Redemptions', Icon: ShieldCheck },
       { id: 'races',      label: 'Races',      Icon: Trophy },
     ],
   },

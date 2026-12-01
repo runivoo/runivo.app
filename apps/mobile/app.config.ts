@@ -117,7 +117,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // While Using only. iOS keeps tracking a run with the screen locked through the
       // "location" background mode (blue status-bar indicator), so the app never asks for
       // "Always" and ships no NSLocationAlways* strings (the expo-location plugin below is
-      // told to drop them too). Android is the platform that asks for background location.
+      // told to drop them too). Android never asks either: it tracks through a foreground service.
       NSLocationWhenInUseUsageDescription: LOCATION_WHEN_IN_USE,
       NSCameraUsageDescription:
         'Runivo uses the camera to take your profile photo, photos of your shoes and feet for the gear log and foot scan, and to scan runner QR codes.',
@@ -151,18 +151,42 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
       backgroundColor: '#FFFFFF',
     },
+    // Screen-off tracking runs in a location foreground service, which only needs
+    // "While using the app" location. No background location (Play's background-location
+    // review) and no media permission (Android's photo picker needs none).
     permissions: [
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.ACCESS_COARSE_LOCATION',
-      'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.FOREGROUND_SERVICE',
       'android.permission.FOREGROUND_SERVICE_LOCATION',
       'android.permission.CAMERA',
-      'android.permission.READ_MEDIA_IMAGES',
       'android.permission.VIBRATE',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.POST_NOTIFICATIONS',
+      // Health Connect: only what src/shared/services/health/store.android.ts asks for.
+      // Each one is declared in Play Console (docs/PLAY_CHECKLIST.md).
+      'android.permission.health.READ_EXERCISE',
+      'android.permission.health.WRITE_EXERCISE',
+      'android.permission.health.READ_DISTANCE',
+      'android.permission.health.WRITE_DISTANCE',
+      'android.permission.health.WRITE_ACTIVE_CALORIES_BURNED',
     ],
+    // Libraries may add these on their own; the app must not ship them.
+    blockedPermissions: [
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.RECORD_AUDIO',
+      // From the React Native template ("draw over other apps"); Runivo never uses it.
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      // No ads and no advertising ID. Blocked so no library can add it, matching the
+      // Play Console "Advertising ID: No" answer (docs/PLAY_CHECKLIST.md).
+      'com.google.android.gms.permission.AD_ID',
+    ],
+    // Firebase config for push (FCM). Supplied at build time as an EAS file
+    // environment variable, never committed. Builds without it simply have no push.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
     predictiveBackGestureEnabled: false,
   },
   plugins: [
@@ -187,7 +211,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         locationWhenInUsePermission: LOCATION_WHEN_IN_USE,
         // Adds UIBackgroundModes: ["location"].
         isIosBackgroundLocationEnabled: true,
-        isAndroidBackgroundLocationEnabled: true,
+        // Android keeps tracking with the screen off through the foreground service alone.
+        isAndroidBackgroundLocationEnabled: false,
         isAndroidForegroundServiceEnabled: true,
       },
     ],
@@ -198,7 +223,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-notifications',
       {
-        icon: './assets/icon.png',
+        // Android notification icons must be a white shape on transparent.
+        icon: './assets/notification-icon.png',
         color: '#F2A43A',
         sounds: [],
       },
@@ -228,7 +254,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Live Activity on the lock screen and Dynamic Island during a run (L2).
     // Creates the widget extension target and an App Group
     // (group.<bundleIdentifier>); frequentUpdates lets the run update every few seconds.
-    ['expo-widgets', { frequentUpdates: true, widgets: [] }],
+    // Ids spelled out (they equal the plugin's fallbacks) so prebuild has nothing to guess.
+    ['expo-widgets', {
+      frequentUpdates: true,
+      widgets: [],
+      groupIdentifier: 'group.com.mehtabafsar.runivo',
+      bundleIdentifier: 'com.mehtabafsar.runivo.ExpoWidgetsTarget',
+    }],
     // L4: the Apple Watch companion (targets/watch). Opt in with RUNIVO_WATCH=1
     // so a phone-only build never depends on the watch target compiling.
     ...(process.env.RUNIVO_WATCH === '1' ? ['@bacons/apple-targets' as const] : []),
@@ -260,6 +292,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         background: false,
       },
     ],
+    // Health Connect: the privacy-policy screen Health Connect links to (Play requirement).
+    './plugins/withHealthConnect',
+    // Health Connect's client library needs Android 8 (API 26) or newer.
+    ['expo-build-properties', { android: { minSdkVersion: 26 } }],
     '@maplibre/maplibre-react-native',
     '@sentry/react-native',
     'expo-updates',

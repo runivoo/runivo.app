@@ -63,7 +63,7 @@ export const MISSION_TEMPLATES: Omit<Mission, 'id' | 'current' | 'completed' | '
   { type: 'speed_run',         title: 'Sprint Intervals', description: 'Complete 3 km with sub-5:30/km pace',          icon: '🚀', target: 3,   rewards: { pace: 22 }, difficulty: 'hard',   goalCategory: 'speed'       },
   { type: 'steal_rival',       title: 'Take Their Ground', description: 'Capture part of a rival\'s territory on your run', icon: '⚔️', target: 1, rewards: { pace: 30 }, difficulty: 'hard',  goalCategory: 'territory'   },
   { type: 'nutrition_streak',  title: 'Fuel Right',        description: 'Log at least 3 meals per day for 5 days this week', icon: '🥗', target: 5, rewards: { pace: 15 }, difficulty: 'medium', goalCategory: 'health' },
-  { type: 'run_distance',      title: 'New Route',        description: 'Run 1.5 km — take a street you don\'t usually run', icon: '🧭', target: 1.5, rewards: { pace: 6  }, difficulty: 'easy',   goalCategory: 'explorer'    },
+  { type: 'run_distance',      title: 'New Route',        description: 'Run 1.5 km. Try a street you don\'t usually run', icon: '🧭', target: 1.5, rewards: { pace: 6  }, difficulty: 'easy',   goalCategory: 'explorer'    },
   { type: 'claim_territories', title: 'Chart New Ground', description: 'Claim 2 new territories',                      icon: '🗺️', target: 2,   rewards: { pace: 9  }, difficulty: 'medium', goalCategory: 'explorer'    },
 ];
 

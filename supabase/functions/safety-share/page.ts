@@ -34,14 +34,14 @@ export function renderPage(v: ShareView | null, jsonUrl: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>${title}</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 html,body{margin:0;height:100%;font-family:-apple-system,system-ui,sans-serif;background:#f6f5f2;color:#141414}
 #map{position:absolute;inset:0 0 140px 0}
 .card{position:absolute;left:0;right:0;bottom:0;min-height:140px;box-sizing:border-box;padding:16px 18px;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 #status{font-weight:600;font-size:17px}.meta{margin-top:6px;color:#555;font-size:14px}.note{margin-top:10px;color:#8a8a8a;font-size:12px}
 </style></head><body>${body}
-${v ? `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+${v ? `<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 var J=${JSON.stringify(jsonUrl)};var map=L.map('map',{zoomControl:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);

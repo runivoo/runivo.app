@@ -31,6 +31,7 @@ export function Footer() {
             {INSTAGRAM_URL && <a className="fl" href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a>}
             <Link className="fl" href="/privacy">Privacy</Link>
             <Link className="fl" href="/terms">Terms</Link>
+            <Link className="fl" href="/security">Security</Link>
           </div>
         </div>
         <div className="footer-bottom">

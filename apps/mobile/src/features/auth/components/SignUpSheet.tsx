@@ -3,8 +3,9 @@
  * welcome screen with Apple, Google and email. Email opens the full form.
  */
 import React, { useState } from 'react';
-import { GoogleIcon, AppleIcon } from '@mobile/shared/components/BrandIcons';
-import { View, Text, Pressable, StyleSheet, Platform, ActivityIndicator, Linking } from 'react-native';
+import { GoogleIcon } from '@mobile/shared/components/BrandIcons';
+import { PLATFORM } from '../../../config/platform';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { X, EnvelopeSimple } from 'phosphor-react-native';
 import { Colors, Fonts } from '@theme';
@@ -39,7 +40,7 @@ export function SignUpSheet({ visible, onClose, onEmail, onSignIn }: {
       </View>
 
       <View style={{ gap: 10, marginTop: 6 }}>
-        {Platform.OS === 'ios' ? (
+        {PLATFORM.canSignInWithApple && (
           <View style={[s.btnWrap, busy && { opacity: 0.5 }]} pointerEvents={busy ? 'none' : 'auto'}>
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -49,11 +50,6 @@ export function SignUpSheet({ visible, onClose, onEmail, onSignIn }: {
               onPress={() => social('apple')}
             />
           </View>
-        ) : (
-          <Pressable style={[s.btn, s.btnDark]} onPress={() => social('apple')} disabled={!!busy} accessibilityRole="button">
-            {busy === 'apple' ? <ActivityIndicator color="#FFFFFF" /> : <AppleIcon color="#FFFFFF" />}
-            <Text style={[s.btnTxt, { color: '#FFFFFF' }]}>Continue with Apple</Text>
-          </Pressable>
         )}
         <Pressable style={[s.btn, s.btnLine]} onPress={() => social('google')} disabled={!!busy} accessibilityRole="button">
           {busy === 'google' ? <ActivityIndicator color={Colors.t1} /> : <GoogleIcon />}
@@ -85,7 +81,6 @@ const s = StyleSheet.create({
   close:  { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F4F5F1', alignItems: 'center', justifyContent: 'center' },
   btnWrap:{ height: 56, borderRadius: 28, overflow: 'hidden' },
   btn:    { height: 56, borderRadius: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  btnDark:{ backgroundColor: '#17181A' },
   btnLine:{ backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E4DE' },
   btnTxt: { fontFamily: Fonts.semiBold, fontSize: 16, color: '#17181A' },
   err:    { fontFamily: Fonts.medium, fontSize: 13, color: '#C9372C', textAlign: 'center' },

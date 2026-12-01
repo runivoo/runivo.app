@@ -17,6 +17,7 @@ import { getTerritoryPolygons } from '@shared/services/store';
 import { ENGINE } from '@shared/engine/runEngine';
 import { useLiveFriendRuns } from '@features/run/hooks/useLiveFriendRuns';
 import TodayCard from '@features/training/components/TodayCard';
+import { useWeeklyTarget } from '@features/training/hooks/useWeeklyTarget';
 import { GoalSheet } from '@features/profile/components/GoalSheet';
 import { RivalAlert } from '../components/RivalAlert';
 import { useWeatherLine } from '../hooks/useWeatherLine';
@@ -46,6 +47,7 @@ export default function DashboardScreen() {
   const [tsDisplay, setTsDisplay]     = useState(0);
   const tsShownRef                    = useRef(0);   // value currently on screen, so later changes animate from it
   const [goalOpen, setGoalOpen] = useState(false);
+  const weeklyTarget = useWeeklyTarget(dash.weeklyGoal, goalOpen);
   const [cheerFor, setCheerFor] = useState<CheerTarget | null>(null);
   const [feedDiscover, setFeedDiscover] = useState(false);
   const [mapW, setMapW] = useState(0);
@@ -229,6 +231,23 @@ export default function DashboardScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {/* This week's distance: the plan's week while a plan runs, otherwise the runner's own goal. Opens the goal sheet. */}
+        <Pressable
+          style={[s.card, { marginTop: 10 }]}
+          onPress={() => setGoalOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`This week, ${dash.weeklyKm} of ${weeklyTarget.km} kilometres. Change goal`}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text style={s.tileTitle}>This week</Text>
+            <Text style={s.small}>{weeklyTarget.fromPlan ? 'From your plan' : 'Your goal · tap to change'}</Text>
+          </View>
+          <Text style={s.tileNum}>{dash.weeklyKm}<Text style={s.tileOf}> / {weeklyTarget.km} km</Text></Text>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.stone, marginTop: 8, overflow: 'hidden' }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: C.brandGreen, width: `${Math.round(Math.min(1, weeklyTarget.km > 0 ? dash.weeklyKm / weeklyTarget.km : 0) * 100)}%` }} />
+          </View>
+        </Pressable>
 
         {/* People you follow */}
         <View style={s.feedHead}>

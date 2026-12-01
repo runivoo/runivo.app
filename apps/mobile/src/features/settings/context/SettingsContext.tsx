@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { appAlert } from '@mobile/shared/components/AppAlert';
-import { Platform } from 'react-native';
+import { PLATFORM } from '../../../config/platform';
 import { DEFAULT_SETTINGS, clearAllLocalData, saveSettings } from '@shared/services/store';
 import type { StoredSettings } from '@shared/services/store';
 import { supabase } from '@shared/services/supabase';
@@ -152,7 +152,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     let appleAuthorizationCode: string | undefined;
     const { data: { session } } = await supabase.auth.getSession();
     const usedApple = (session?.user?.app_metadata?.providers as string[] | undefined)?.includes('apple') ?? false;
-    if (usedApple && Platform.OS === 'ios') {
+    if (usedApple && PLATFORM.canSignInWithApple) {
       try {
         const cred = await nativeAppleCredential();
         if (!cred) return; // they backed out of the Apple sheet: do not delete yet

@@ -1,13 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, Switch, ScrollView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, Switch, ScrollView, ActivityIndicator } from 'react-native';
 import { HeartPulse } from '@mobile/shared/icons/lucideCompat';
 import { healthBaseline, formatDuration, type HealthBaseline } from '@shared/engine/onboarding';
 import { track } from '@shared/services/analytics';
-import { readRecentWorkouts, setAppleHealthConnected } from '@mobile/shared/services/healthService';
+import { connectHealthStore, readRecentWorkouts, setHealthStoreConnected } from '@mobile/shared/services/healthService';
 import { useTheme } from '@theme';
 import { mkStep } from './onboardingStyles';
+import { PLATFORM } from '../../../config/platform';
 
-const APP_NAME = Platform.OS === 'ios' ? 'Apple Health' : 'Health Connect';
+// Rendered only where a health store exists (stepsFor drops the step otherwise).
+const APP_NAME = PLATFORM.healthStoreName ?? 'your health app';
 
 interface Props {
   consent: boolean;
@@ -34,17 +36,19 @@ export default function HealthStep({ consent, baseline, onChange }: Props) {
     const req = ++requestRef.current;
     if (!on) {
       onChange(false, null); setChecked(false); setLoading(false);
-      setAppleHealthConnected(false).catch(() => {});
+      setHealthStoreConnected(false).catch(() => {});
       return;
     }
     onChange(true, null);
     setLoading(true);
     try {
+      // Asks for permission and, when given, records consent: finished runs are
+      // saved to the store from now on, as the step says (writes check this).
+      const connected = await connectHealthStore();
+      if (req !== requestRef.current) return;
+      if (!connected) { onChange(false, null); return; }
       const workouts = await readRecentWorkouts(90);
       if (req !== requestRef.current) return;
-      // Permission granted: finished runs are saved to Health from now on, as the
-      // step says (writes check this connection).
-      setAppleHealthConnected(true).catch(() => {});
       const b = healthBaseline(workouts, Date.now(), 90);
       onChange(true, b);
       track('onboarding_health_import');
@@ -97,7 +101,7 @@ export default function HealthStep({ consent, baseline, onChange }: Props) {
           </View>
         ) : (
           <Text style={s.note}>
-            No runs found{Platform.OS === 'ios' ? ', or access wasn’t allowed' : ''}. That’s fine: PaceX learns from your first runs here.
+            No runs found, or access wasn’t allowed. That’s fine: PaceX learns from your first runs here.
           </Text>
         )
       )}

@@ -140,7 +140,8 @@ export default function UserProfileScreen() {
       const delta = (state === 'following' ? 1 : 0) - (before === 'following' ? 1 : 0);
       if (delta) setUser(u => (u ? { ...u, follower_count: Math.max(0, (u.follower_count ?? 0) + delta) } : u));
     } catch {
-      // leave state as-is on failure
+      // The button stays as it was; say so instead of doing nothing.
+      appAlert("Couldn't update that", 'Check your connection and try again.');
     }
     setFollowLoading(false);
   };

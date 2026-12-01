@@ -4,6 +4,18 @@ export function todayISODate(): string {
   return new Date().toISOString().split('T')[0];
 }
 
+/**
+ * The runner's own calendar day, sent by their phone. Used so "today" is right in
+ * India between midnight and 05:30. Accepted only when it is today's UTC date or
+ * a day either side of it (every real timezone), otherwise UTC is used.
+ */
+export function runnerToday(local: unknown): string {
+  const utc = todayISODate();
+  if (typeof local !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(local)) return utc;
+  const diffDays = Math.abs(Date.parse(`${local}T00:00:00Z`) - Date.parse(`${utc}T00:00:00Z`)) / 86_400_000;
+  return Number.isFinite(diffDays) && diffDays <= 1 ? local : utc;
+}
+
 export function paceSecPerKm(r: RunRecord): number {
   if (!r.distance_m || !r.duration_sec) return 0;
   return r.duration_sec / (r.distance_m / 1000);

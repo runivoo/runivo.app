@@ -9,7 +9,7 @@ import { fmtPaceSec, fmtTime } from './format.ts';
 import type { PlanCompliance, RunRecord } from './types.ts';
 
 interface V2Session {
-  date: string; kind: string; title: string; distanceKm: number; status: string;
+  id?: string; date: string; kind: string; title: string; distanceKm: number; status: string;
   steps?: Array<{ pace?: { fast: number; slow: number } }>;
 }
 
@@ -30,13 +30,12 @@ const addDaysISO = (d: string, n: number) => {
   return t.toISOString().split('T')[0];
 };
 
-/** Monday (UTC) of the current week, as YYYY-MM-DD. */
-function mondayISODate(): string {
-  const now = new Date();
-  const diff = (now.getUTCDay() + 6) % 7;
-  const mon  = new Date(now);
-  mon.setUTCDate(now.getUTCDate() - diff);
-  return mon.toISOString().split('T')[0];
+/** Monday of the week that contains `day` (YYYY-MM-DD), as YYYY-MM-DD. */
+function mondayISODate(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  const diff = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - diff);
+  return d.toISOString().split('T')[0];
 }
 
 /** Null when there is no active plan, or it is not the v2 format. */
@@ -45,11 +44,13 @@ export function computePlanCompliance(
   runs90d: RunRecord[],
   streakDays: number,
   consistencyRows: Array<{ consistency_score: number }>,
+  /** The runner's calendar day. Defaults to the UTC date. */
+  today?: string,
 ): PlanCompliance | null {
   const plan = activePlanRow?.plan_data as V2Plan | undefined;
   if (!(activePlanRow && plan && plan.version === 2 && Array.isArray(plan.weeks))) return null;
 
-  const todayISO = new Date().toISOString().split('T')[0];
+  const todayISO = today ?? new Date().toISOString().split('T')[0];
   const week = plan.weeks.find(w => todayISO >= w.startDate && todayISO <= addDaysISO(w.startDate, 6))
     ?? (todayISO < (plan.weeks[0]?.startDate ?? todayISO) ? plan.weeks[0] : plan.weeks[plan.weeks.length - 1]);
   const sessions = week?.sessions ?? [];
@@ -63,15 +64,16 @@ export function computePlanCompliance(
     .map(x => {
       const paced = (x.steps ?? []).find(st => st.pace)?.pace;
       const day = new Date(x.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
-      return `${x.date} (${day}${x.date === todayISO ? ', today' : ''}): ${x.title}, ${x.distanceKm} km${paced ? ` at ${fmtPaceSec(paced.fast)}–${fmtPaceSec(paced.slow)}/km` : ''}`;
+      return `${x.date} (${day}${x.date === todayISO ? ', today' : ''}): ${x.title}, ${x.distanceKm} km${paced ? ` at ${fmtPaceSec(paced.fast)}–${fmtPaceSec(paced.slow)}/km` : ''}${x.id ? ` [id ${x.id}]` : ''}`;
     });
 
   const lastWeekPlan = week ? plan.weeks.find(w => w.startDate === addDaysISO(week.startDate, -7)) : undefined;
   const lastSessions = (lastWeekPlan?.sessions ?? []).filter(x => x.kind !== 'race');
   const lastWeek = lastWeekPlan ? { planned: lastSessions.length, done: lastSessions.filter(x => x.status === 'done').length } : null;
 
+  const plannedKm = sessions.filter(x => x.status !== 'skipped').reduce((t, x) => t + x.distanceKm, 0);
   const kmThisWeek = runs90d
-    .filter(r => r.started_at >= (week?.startDate ?? mondayISODate()) + 'T00:00:00Z')
+    .filter(r => r.started_at >= (week?.startDate ?? mondayISODate(todayISO)) + 'T00:00:00Z')
     .reduce((sum, r) => sum + (r.distance_m ?? 0) / 1000, 0);
 
   const scores = consistencyRows.map(w => w.consistency_score);
@@ -85,6 +87,7 @@ export function computePlanCompliance(
     sessionsCompletedThisWeek: completed,
     sessionsMissedThisWeek:    missed,
     kmActualThisWeek:          parseFloat(kmThisWeek.toFixed(1)),
+    kmPlannedThisWeek:         parseFloat(plannedKm.toFixed(1)),
     streakDays,
     consistencyLast8Weeks:     scores.reverse(),
     avgConsistencyLast8Weeks:  avgScore,

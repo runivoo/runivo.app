@@ -6,7 +6,8 @@ import { pieceStarts, svgPath } from '@mobile/shared/lib/trailPieces';
 import { CityBackdrop } from '@mobile/shared/components/CityBackdrop';
 import { Avatar } from '@mobile/shared/components/Avatar';
 import { avatarColor } from '@shared/lib/avatarUtils';
-import { fmtDistShort, fmtClock } from '@mobile/shared/lib/formatters';
+import { fmtDistShort, fmtClock, convertKm, convertPaceStringPerKm } from '@mobile/shared/lib/formatters';
+import { useDistanceUnit } from '@mobile/shared/hooks/useDistanceUnit';
 import { buildRunCardSvg, RUN_CARD_W, RUN_CARD_H } from '@mobile/shared/lib/runCard';
 import { shareSvgAsImage } from '@mobile/shared/components/CaptureHost';
 import { TIER_CONFIG, formatArea } from '@shared/constants/territory';
@@ -204,6 +205,7 @@ export const FeedPostCard = React.memo(function FeedPostCard({
   post, currentUserId, onKudos, onComment, onUserPress, onDelete, onDefend, onMuteAuthor, onBlockAuthor,
 }: Props) {
   const C = useTheme();
+  const unit = useDistanceUnit();
   const zone = territoryPalette(useIsDark());
   const s = useMemo(() => mkStyles(C), [C]);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -357,8 +359,8 @@ export const FeedPostCard = React.memo(function FeedPostCard({
       )}
 
       <View style={s.statsRow}>
-        <StatBlock value={`${fmtDistShort(post.distanceM)} km`} label="Distance" />
-        {post.avgPace ? <StatBlock value={`${post.avgPace} /km`} label="Pace" /> : null}
+        <StatBlock value={`${convertKm(post.distanceM / 1000, unit).toFixed(1)} ${unit}`} label="Distance" />
+        {post.avgPace ? <StatBlock value={`${convertPaceStringPerKm(post.avgPace, unit)} /${unit}`} label="Pace" /> : null}
         {post.durationSec > 0 ? <StatBlock value={fmtTime(post.durationSec)} label="Time" /> : null}
         {post.paceEarned > 0
           ? <StatBlock value={`+${post.paceEarned}`} label="PACE" color={C.amber} />

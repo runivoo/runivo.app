@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const row = (data as ShareView[] | null)?.[0];
     if (row) view = { ...row, distance_m: row.distance_m == null ? null : Number(row.distance_m) };
   }
-  const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' };
+  const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'strict-origin-when-cross-origin' };
   if (json) {
     return new Response(JSON.stringify(view ? { ...view, line: statusLine(view) } : null), {
       status: view ? 200 : 404, headers: { ...headers, 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },

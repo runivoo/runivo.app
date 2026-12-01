@@ -12,7 +12,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { GoalsCard } from '@features/goals/GoalsCard';
 import { ActivityCards } from '../components/ActivityCards';
-import { MagnifyingGlass, GearSix, Pulse, ChartBar, Hexagon, MapTrifold, Timer, Sneaker, Crown, CaretRight, CalendarDots, Barbell, Rows, Plus, ChartLineUp, ImagesSquare, DotsThree } from 'phosphor-react-native';
+import { MagnifyingGlass, GearSix, Pulse, ChartBar, Hexagon, MapTrifold, Timer, Sneaker, Crown, CaretRight, CalendarDots, Barbell, Rows, Plus, ChartLineUp, ImagesSquare, DotsThree, Trophy } from 'phosphor-react-native';
 import type { RootStackParamList } from '@navigation/AppNavigator';
 import { usePlayerStats } from '@mobile/shared/hooks/usePlayerStats';
 import { getTerritoryPolygons, getSavedRoutes } from '@shared/services/store';
@@ -31,6 +31,9 @@ import { RouteGallery } from '../components/RouteGallery';
 import { periodStats, filterBySport, type SportFilter } from '../utils/profileStats';
 import { Segmented } from '@mobile/shared/components/Segmented';
 import { SUBSCRIPTIONS_ENABLED } from '@shared/engine/entitlements';
+import { useWeeklyTarget } from '@features/training/hooks/useWeeklyTarget';
+import { useDistanceUnit } from '@mobile/shared/hooks/useDistanceUnit';
+import { convertKm } from '@mobile/shared/lib/formatters';
 
 type YouTab = 'progress' | 'activities' | 'gallery' | 'more';
 const TABS: { key: YouTab; label: string; Icon: typeof ChartLineUp }[] = [
@@ -61,6 +64,9 @@ export default function ProfileScreen() {
   const gate = useFeatureGate();
   const [sport, setSport] = useState<SportFilter>('all');
   const [goalOpen, setGoalOpen] = useState(false);
+  const weeklyTarget = useWeeklyTarget(weeklyGoalKm, goalOpen);
+  const distUnit = useDistanceUnit();
+  const inUnit = (km: number) => `${fmtKm(convertKm(km, distUnit))} ${distUnit}`;
   const [showAwards, setShowAwards] = useState(false);
   const [tab, setTab] = useState<YouTab>('progress');
   const [zonesHeld, setZonesHeld] = useState<number | null>(null);
@@ -100,12 +106,13 @@ export default function ProfileScreen() {
   const menu: MenuItem[] = [
     { key: 'feed', label: 'Your feed', Icon: Rows, sub: 'Your runs, battle cards and milestones as posts', onPress: () => navigation.navigate('MyFeed') },
     { key: 'acts', label: 'Activities', Icon: Pulse, sub: latest ? `${ago(latest.startTime)} · ${activityName(latest)}` : 'Nothing yet', onPress: () => navigation.navigate('History') },
-    { key: 'stats', label: 'Statistics', Icon: ChartBar, sub: `${new Date().getFullYear()} · ${fmtKm(year.km)} km · ${year.count} ${year.count === 1 ? 'activity' : 'activities'}`, onPress: () => navigation.navigate('ProfileStats', { sport }) },
+    { key: 'stats', label: 'Statistics', Icon: ChartBar, sub: `${new Date().getFullYear()} · ${inUnit(year.km)} · ${year.count} ${year.count === 1 ? 'activity' : 'activities'}`, onPress: () => navigation.navigate('ProfileStats', { sport }) },
+    { key: 'board', label: 'Leaderboards', Icon: Trophy, sub: 'Your city, state and India, by week or all time', onPress: () => navigation.navigate('Leaderboard') },
     { key: 'log', label: 'Training log', Icon: CalendarDots, sub: 'Every day of the last 16 weeks', onPress: () => navigation.navigate('TrainingLog') },
-    { key: 'goal', label: 'Weekly goal', Icon: ChartLineUp, sub: `${fmtKm(weeklyGoalKm)} km a week · tap to change`, onPress: () => setGoalOpen(true) },
+    { key: 'goal', label: 'Weekly goal', Icon: ChartLineUp, sub: weeklyTarget.fromPlan ? `${inUnit(weeklyTarget.km)} this week, from your plan · tap to change` : `${inUnit(weeklyGoalKm)} a week · tap to change`, onPress: () => setGoalOpen(true) },
     { key: 'strength', label: 'Strength and mobility', Icon: Barbell, sub: '8–17 minute guided sessions', onPress: () => navigation.navigate('Strength') },
     { key: 'terr', label: 'Territory', Icon: Hexagon, red: true, sub: `${zonesHeld ?? 0} ${zonesHeld === 1 ? 'zone' : 'zones'} · ${areaKm2 >= 0.01 ? areaKm2.toFixed(2) : '0'} km²${legendOf > 0 ? ` · legend of ${legendOf}` : ''}`, onPress: () => navigation.navigate('TerritoryMap', {}) },
-    { key: 'routes', label: 'Routes', Icon: MapTrifold, sub: routeCount > 0 ? `${routeCount} saved` : 'Save one from any activity', onPress: () => navigation.navigate('Main', { screen: 'Run' }) },
+    { key: 'routes', label: 'Routes', Icon: MapTrifold, sub: routeCount > 0 ? `${routeCount} saved` : 'No saved routes yet', onPress: () => navigation.navigate('Main', { screen: 'Run' }) },
     { key: 'best', label: 'Best efforts', Icon: Timer, sub: best5k || best10k ? [best5k && `5K ${best5k}`, best10k && `10K ${best10k}`].filter(Boolean).join(' · ') : 'Run a 5K to set one', onPress: () => navigation.navigate('ProfileStats', { sport: 'run' }) },
     ...(FEATURES.GEAR_TRACKING ? [{ key: 'gear', label: 'Gear', Icon: Sneaker, sub: 'Shoes and their distance', onPress: () => navigation.navigate('Gear') } as MenuItem] : []),
   ];

@@ -10,6 +10,8 @@ import * as Haptics from '@theme/hapticsGated';
 import { useTheme, Fonts, Type, Spacing, type AppColors } from '@theme';
 import { getPlayer, savePlayer, getSettings, saveSettings } from '@shared/services/store';
 import { redeemReward, logRewardView } from '../services/rewardService';
+import { loadRewards } from '../hooks/usePACEStore';
+import type { Reward } from '../types';
 import { lockStateFor } from '../lockState';
 import { fetchMyRewards, setRewardUsed, type MyReward } from '../services/myRewardsService';
 import type { RootStackParamList } from '@navigation/AppNavigator';
@@ -40,9 +42,25 @@ export default function RewardDetailScreen() {
   // Anonymous view count for the partner's monthly report.
   useEffect(() => { logRewardView(rewardId); }, [rewardId]);
 
-  // The reward comes from PACEStoreScreen. Reached any other way (there is no
-  // deep link to this screen), it shows the "not found" state below.
-  const reward = passedReward;
+  // The reward comes from PACEStoreScreen. From "My rewards" only the id is
+  // passed, so it is looked up in the catalogue (a reward you redeemed stays listed).
+  const [fetched, setFetched] = useState<Reward | null>(null);
+  const [fetching, setFetching] = useState(!passedReward);
+  useEffect(() => {
+    if (passedReward) return;
+    let alive = true;
+    loadRewards()
+      .then(list => {
+        if (!alive) return;
+        const found = list?.find(x => x.id === rewardId) ?? null;
+        setFetched(found);
+        if (found) { setCode(found.myCode ?? null); setHowToUse(found.howToUse ?? null); }
+      })
+      .catch(() => {})
+      .finally(() => { if (alive) setFetching(false); });
+    return () => { alive = false; };
+  }, [passedReward, rewardId]);
+  const reward = passedReward ?? fetched ?? undefined;
 
   // Your redemption of this reward, for "Mark as used" (newest first).
   const [mine, setMine] = useState<MyReward | null>(null);
@@ -59,6 +77,13 @@ export default function RewardDetailScreen() {
         <Pressable style={s.backBtnPlain} onPress={() => navigation.goBack()} hitSlop={10} accessibilityLabel="Back">
           <CaretLeft size={18} color={C.t1} weight="bold" />
         </Pressable>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          {fetching ? <ActivityIndicator color={C.t2} /> : (
+            <Text style={{ fontFamily: Fonts.regular, fontSize: 15, color: C.t2, textAlign: 'center' }}>
+              This reward isn't available any more. Your code, if you redeemed it, is still in My rewards.
+            </Text>
+          )}
+        </View>
       </View>
     );
   }

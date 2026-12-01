@@ -1,3 +1,4 @@
+import { localDateString } from '@shared/services/store';
 import { useState, useEffect } from 'react';
 import { supabase } from '@shared/services/supabase';
 
@@ -23,7 +24,7 @@ export function usePostRunInsights(runId: string | null | undefined, enabled = t
       const { data: { session } } = await supabase.auth.getSession();
       if (!session || cancelled) return;
       const { data, error } = await supabase.functions.invoke('ai-coach', {
-        body: { feature: 'post_run', runId },
+        body: { feature: 'post_run', runId, localDate: localDateString() },
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (cancelled) return;

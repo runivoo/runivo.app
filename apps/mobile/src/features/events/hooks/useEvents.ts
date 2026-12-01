@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import { useState, useCallback } from 'react';
 import { appAlert } from '@mobile/shared/components/AppAlert';
 import { } from 'react-native';
 import type { RunEvent, Discipline } from '../types';
@@ -48,7 +49,8 @@ export function useEvents(): EventsState {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // Reload whenever the screen is shown, so an event you just created appears (and one you left is gone).
+  useFocusEffect(useCallback(() => { if (!nearMeActive) load(); }, [load, nearMeActive]));
 
   // "Near me" reuses the last-known location already captured after a run
   // finishes (useActiveRun.doFinish) — no extra location-permission prompt
@@ -99,6 +101,7 @@ export function useEvents(): EventsState {
       setEvents(prev => prev.map(e =>
         e.id === eventId ? { ...e, participants: e.participants + (isJoined ? 1 : -1) } : e
       ));
+      appAlert(isJoined ? "Couldn't leave the event" : "Couldn't join the event", 'Check your connection and try again.');
     }
   }, [events, joinedIds]);
 

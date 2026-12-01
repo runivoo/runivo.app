@@ -14,6 +14,7 @@
  *   SUPABASE_SERVICE_ROLE_KEY — set automatically by Supabase Edge Runtime
  */
 
+import { shouldHoldPush } from './quiet.ts';
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // @ts-ignore esm.sh's @types/web-push has no default export, but the module itself does.
@@ -59,6 +60,8 @@ async function sendExpoNotifications(
     body,
     data:     { actionUrl },
     priority: 'high',
+    // Android: the channel the app creates before it saves a token (ensureAndroidChannel).
+    channelId: 'default',
   }));
 
   let sent = 0;
@@ -171,7 +174,7 @@ serve(async (req) => {
   // summary all looked real but never actually suppressed anything.
   const { data: profile } = await supabase
     .from('profiles')
-    .select('notifications_enabled, run_reminders_enabled, territory_alerts_enabled, announce_achievements_enabled, weekly_summary_enabled, offers_enabled')
+    .select('notifications_enabled, run_reminders_enabled, territory_alerts_enabled, announce_achievements_enabled, weekly_summary_enabled, offers_enabled, timezone, quiet_start, quiet_end')
     .eq('id', user_id)
     .single();
 
@@ -200,6 +203,14 @@ serve(async (req) => {
   const categoryColumn = CATEGORY_BY_TYPE[type];
   if (profile && categoryColumn && profile[categoryColumn] === false) {
     return new Response(JSON.stringify({ sent: 0, reason: 'category_disabled' }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  // Kudos, comments, follows and the like skip the database's quiet-hours check, so apply
+  // it here. The inbox row already exists; only the buzz waits.
+  if (shouldHoldPush(type, profile, new Date())) {
+    return new Response(JSON.stringify({ sent: 0, reason: 'quiet_hours' }), {
       headers: { 'Content-Type': 'application/json' },
     });
   }

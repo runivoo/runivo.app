@@ -1,5 +1,6 @@
 /**
- * ConnectedDevicesScreen — Apple Health + Garmin / COROS / Polar OAuth.
+ * ConnectedDevicesScreen — the phone's health store (Apple Health or Health
+ * Connect) + Garmin / COROS / Polar OAuth.
  *
  * OAuth flow (mobile):
  *  1. Fetch authorize URL from device-oauth edge function
@@ -10,24 +11,25 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { appAlert } from '@mobile/shared/components/AppAlert';
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Heart, Pulse, TrendUp, Brain, DeviceMobile, Check, X, ArrowClockwise } from 'phosphor-react-native';
 import { supabase } from '@shared/services/supabase';
 import { useTheme, Type, Fonts, Spacing, type AppColors } from '@theme';
 import {
-  readRecentWorkouts,
+  connectHealthStore,
   rememberHealthConnection,
-  setAppleHealthConnected,
+  setHealthStoreConnected,
 } from '../../../shared/services/healthService';
 import { getOAuthAuthUrl, completeOAuthCallback, disconnectOAuth } from '../services/deviceOAuthService';
 import { ScreenHeader } from '@mobile/shared/components/ScreenHeader';
 import { FEATURES } from '../../../config/features';
+import { PLATFORM } from '../../../config/platform';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type DeviceKey = 'apple_health' | 'garmin' | 'coros' | 'polar';
+type DeviceKey = 'health_store' | 'garmin' | 'coros' | 'polar';
 type ConnectionStatus = 'connected' | 'disconnected' | 'unavailable' | 'loading';
 
 interface DeviceInfo {
@@ -35,17 +37,18 @@ interface DeviceInfo {
   name:           string;
   logo:           string;
   description:    string;
-  iosOnly?:       boolean;
+  /** Shown only where the phone has a health store (PLATFORM.hasHealthStore). */
+  healthStore?:   boolean;
   oauthProvider?: string;
 }
 
 const DEVICES: DeviceInfo[] = [
   {
-    key:         'apple_health',
-    name:        'Apple Health',
+    key:         'health_store',
+    name:        PLATFORM.healthStoreName ?? 'Health',
     logo:        '__heart__',
-    description: 'Sync runs automatically from the Health app.',
-    iosOnly:     true,
+    description: `Save your Runivo activities to ${PLATFORM.healthStoreName ?? 'your health app'}.`,
+    healthStore: true,
   },
   {
     key:           'garmin',
@@ -75,7 +78,7 @@ const DEVICES: DeviceInfo[] = [
  * partner keys (FEATURES.WATCH_OAUTH): no "Coming soon" rows (App Review 2.1).
  */
 const VISIBLE_DEVICES = DEVICES.filter(d =>
-  d.oauthProvider ? FEATURES.WATCH_OAUTH : (!d.iosOnly || Platform.OS === 'ios'));
+  d.oauthProvider ? FEATURES.WATCH_OAUTH : (!d.healthStore || PLATFORM.hasHealthStore));
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -90,7 +93,7 @@ function formatSyncTime(iso: string | null): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-async function getOAuthConnection(deviceType: string): Promise<{
+async function getConnection(deviceType: string): Promise<{
   status:     'connected' | 'disconnected';
   lastSyncAt: string | null;
 }> {
@@ -106,23 +109,10 @@ async function getOAuthConnection(deviceType: string): Promise<{
   return { status: data.status as 'connected' | 'disconnected', lastSyncAt: data.last_sync_at ?? null };
 }
 
-async function getAppleHealthConnection(): Promise<{
-  status:     'connected' | 'disconnected';
-  lastSyncAt: string | null;
-}> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { status: 'disconnected', lastSyncAt: null };
-  const { data } = await supabase
-    .from('device_connections')
-    .select('status, last_sync_at')
-    .eq('user_id', user.id)
-    .eq('device_type', 'apple_health')
-    .single();
-  if (!data) return { status: 'disconnected', lastSyncAt: null };
-  return { status: data.status as 'connected' | 'disconnected', lastSyncAt: data.last_sync_at ?? null };
-}
-
-const saveAppleHealthConnection = setAppleHealthConnected;
+const HEALTH_NAME = PLATFORM.healthStoreName ?? 'your health app';
+const HEALTH_PERMISSION_HINT = PLATFORM.healthStoreKey === 'apple_health'
+  ? 'Make sure you allow Runivo in Settings > Privacy > Health.'
+  : 'Make sure you allow Runivo in Health Connect.';
 
 // ── DeviceCard component ───────────────────────────────────────────────────────
 
@@ -135,7 +125,7 @@ function DeviceCard({
   lastSyncAt:  string | null;
   onConnect:   () => void;
   onDisconnect:() => void;
-  /** Only Apple Health has a manual sync; Garmin and Polar push on their own. */
+  /** Only the health store has a manual sync; Garmin and Polar push on their own. */
   onSync?:     () => void;
   busy:        boolean;
   C:           AppColors;
@@ -163,11 +153,6 @@ function DeviceCard({
         <View style={{ flex: 1 }}>
           <View style={ss.nameRow}>
             <Text style={ss.deviceName}>{device.name}</Text>
-            {device.iosOnly && Platform.OS !== 'ios' && (
-              <View style={ss.iosPill}>
-                <Text style={ss.iosPillText}>iOS</Text>
-              </View>
-            )}
             {isConnected && (
               <View style={[ss.connectedPill, { flexDirection: 'row', alignItems: 'center', gap: 3 }]}>
                 <Check size={9} color={C.green} weight="regular" />
@@ -196,7 +181,7 @@ function DeviceCard({
         <View style={ss.btnRow}>
           {isConnected && (
             <>
-              {device.iosOnly && onSync && (
+              {device.healthStore && onSync && (
                 <Pressable hitSlop={8}
                   style={ss.iconBtn}
                   onPress={onSync}
@@ -249,7 +234,7 @@ export default function ConnectedDevicesScreen() {
   const ss = useMemo(() => mkStyles(C), [C]);
   const navigation = useNavigation();
 
-  // Apple Health
+  // Health store (Apple Health / Health Connect)
   const [ahStatus,   setAhStatus]   = useState<ConnectionStatus>('loading');
   const [ahLastSync, setAhLastSync] = useState<string | null>(null);
   const [ahBusy,     setAhBusy]     = useState(false);
@@ -266,13 +251,13 @@ export default function ConnectedDevicesScreen() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // Load Apple Health status
-  const loadAppleHealth = useCallback(async () => {
-    if (Platform.OS !== 'ios') {
+  // Load health store status
+  const loadHealthStore = useCallback(async () => {
+    if (!PLATFORM.hasHealthStore) {
       setAhStatus('unavailable');
       return;
     }
-    const conn = await getAppleHealthConnection();
+    const conn = await getConnection(PLATFORM.healthStoreKey);
     void rememberHealthConnection(conn.status === 'connected');
     setAhStatus(conn.status);
     setAhLastSync(conn.lastSyncAt);
@@ -281,7 +266,7 @@ export default function ConnectedDevicesScreen() {
   // Load OAuth connections
   const loadOAuthConnections = useCallback(async () => {
     const keys: DeviceKey[] = ['garmin', 'coros', 'polar'];
-    const results = await Promise.all(keys.map(k => getOAuthConnection(k)));
+    const results = await Promise.all(keys.map(k => getConnection(k)));
     const statusMap: Record<string, ConnectionStatus> = {};
     const syncMap:   Record<string, string | null>    = {};
     keys.forEach((k, i) => {
@@ -293,9 +278,9 @@ export default function ConnectedDevicesScreen() {
   }, []);
 
   useEffect(() => {
-    loadAppleHealth();
+    loadHealthStore();
     loadOAuthConnections();
-  }, [loadAppleHealth, loadOAuthConnections]);
+  }, [loadHealthStore, loadOAuthConnections]);
 
   // Listen for OAuth deep link callback: runivo://settings/devices?provider=X&code=Y
   useEffect(() => {
@@ -311,7 +296,7 @@ export default function ConnectedDevicesScreen() {
       const oauthVerifier = parsed.searchParams.get('oauth_verifier') ?? undefined;
       const error         = parsed.searchParams.get('error');
 
-      if (!provider || provider === 'apple_health') return;
+      if (!provider || provider === 'apple_health' || provider === 'health_connect') return;
 
       if (error) {
         showToast(`Failed to connect ${provider}`);
@@ -343,29 +328,30 @@ export default function ConnectedDevicesScreen() {
     return () => sub.remove();
   }, [loadOAuthConnections]);
 
-  // ── Apple Health handlers ───────────────────────────────────────────────────
+  // ── Health store handlers ───────────────────────────────────────────────────
   const handleAhConnect = async () => {
     setAhBusy(true);
     try {
-      // Attempt to read workouts — this triggers the HealthKit permission dialog
-      await readRecentWorkouts(1);
-      await saveAppleHealthConnection(true);
-      await loadAppleHealth();
-      showToast('Apple Health connected!');
+      if (!(await connectHealthStore())) {
+        appAlert(HEALTH_NAME, `Could not connect to ${HEALTH_NAME}. ${HEALTH_PERMISSION_HINT}`);
+        return;
+      }
+      await loadHealthStore();
+      showToast(`${HEALTH_NAME} connected!`);
     } catch {
-      appAlert('Apple Health', 'Could not connect to Apple Health. Make sure you grant permission in Settings > Privacy > Health.');
+      appAlert(HEALTH_NAME, `Could not connect to ${HEALTH_NAME}. ${HEALTH_PERMISSION_HINT}`);
     } finally {
       setAhBusy(false);
     }
   };
 
   const handleAhDisconnect = () => {
-    appAlert('Disconnect Apple Health?', 'Runivo will stop importing your workouts.', [
+    appAlert(`Disconnect ${HEALTH_NAME}?`, `Runivo will stop saving your activities to ${HEALTH_NAME}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Disconnect', style: 'destructive', onPress: async () => {
         setAhBusy(true);
         try {
-          await saveAppleHealthConnection(false);
+          await setHealthStoreConnected(false);
           setAhStatus('disconnected');
           setAhLastSync(null);
         } catch {
@@ -380,10 +366,14 @@ export default function ConnectedDevicesScreen() {
   const handleAhSync = async () => {
     setAhBusy(true);
     try {
-      await readRecentWorkouts(30);
-      await saveAppleHealthConnection(true);
-      await loadAppleHealth();
-      showToast('Synced with Apple Health');
+      // Runs are saved as they finish; this re-checks permission (it can be taken
+      // back in the store's own settings) and refreshes the last-sync time.
+      if (!(await connectHealthStore())) {
+        appAlert(HEALTH_NAME, `Runivo can't reach ${HEALTH_NAME}. ${HEALTH_PERMISSION_HINT}`);
+        return;
+      }
+      await loadHealthStore();
+      showToast(`Synced with ${HEALTH_NAME}`);
     } catch {
       showToast('Sync failed');
     } finally {
@@ -443,13 +433,13 @@ export default function ConnectedDevicesScreen() {
               ? 'There is nothing to connect on this phone yet. Your Runivo activities are kept in Runivo.'
               : FEATURES.WATCH_OAUTH
               ? 'Connect your fitness devices to automatically import runs, heart rate, cadence and HRV. Existing Runivo runs are never duplicated.'
-              : 'Connect Apple Health to save your Runivo activities there. Disconnect any time and Runivo stops saving them.'}
+              : `Connect ${HEALTH_NAME} to save your Runivo activities there. Disconnect any time and Runivo stops saving them.`}
           </Text>
         </View>
 
         {/* Device cards */}
         {VISIBLE_DEVICES.map(device => {
-          if (device.key === 'apple_health') {
+          if (device.key === 'health_store') {
             return (
               <DeviceCard
                 key={device.key}
@@ -546,9 +536,6 @@ function mkStyles(C: AppColors) { return StyleSheet.create({
   nameRow:     { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   deviceName:  { fontFamily: Fonts.medium, fontSize: 13, color: C.black },
   deviceDesc:  { fontFamily: Fonts.regular, fontSize: 11, color: C.muted },
-
-  iosPill:     { backgroundColor: C.mid, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
-  iosPillText: { fontFamily: Fonts.medium, fontSize: 11, color: C.muted},
 
   connectedPill:     { backgroundColor: C.greenLo, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 },
   connectedPillText: { fontFamily: Fonts.medium, fontSize: 11, color: C.green},

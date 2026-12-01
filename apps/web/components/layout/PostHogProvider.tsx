@@ -19,9 +19,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
     // the '#'. Never start analytics on those pages, and strip every '#…' from
     // anything sent, so a token can't end up stored in PostHog.
     if (isAuthTokenPage()) return;
+    // Do Not Track and Global Privacy Control are honoured: no analytics at all for those visitors.
+    if (browserOptsOut()) return;
     posthog.init(apiKey, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
       capture_pageview: true,
+      // Browser storage only, no cookie.
+      persistence: 'localStorage',
+      respect_dnt: true,
       before_send: (event) => {
         if (!event) return event;
         for (const key of ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer']) {
@@ -37,6 +42,14 @@ export function PostHogProvider({ children }: { children: React.ReactNode }) {
 }
 
 const AUTH_PATHS = ['/reset-password', '/auth'];
+
+/** True when the visitor's browser sends Do Not Track or Global Privacy Control. */
+function browserOptsOut(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
+  const w = window as Window & { doNotTrack?: string };
+  return nav.globalPrivacyControl === true || nav.doNotTrack === '1' || w.doNotTrack === '1' || nav.msDoNotTrack === '1';
+}
 
 function isAuthTokenPage(): boolean {
   if (typeof window === 'undefined') return true;

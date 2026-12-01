@@ -5,6 +5,7 @@ import { useTheme, Fonts, type AppColors } from '@theme';
 import { GOAL_CHOICES_KM, saveWeeklyGoal } from '../services/weeklyGoal';
 import { ModalSheet } from '@mobile/shared/components/ModalSheet';
 import { PrimaryButton } from '@mobile/shared/components/PrimaryButton';
+import { useWeeklyTarget } from '@features/training/hooks/useWeeklyTarget';
 
 export function GoalSheet({ visible, current, onClose, onSaved }: {
   visible: boolean; current: number; onClose: () => void; onSaved: (km: number) => void;
@@ -14,6 +15,7 @@ export function GoalSheet({ visible, current, onClose, onSaved }: {
   const [km, setKm] = useState(current);
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (visible) setKm(current); }, [visible, current]);
+  const target = useWeeklyTarget(current, visible);
 
   const save = async () => {
     setSaving(true);
@@ -24,6 +26,9 @@ export function GoalSheet({ visible, current, onClose, onSaved }: {
     <ModalSheet visible={visible} onClose={onClose}>
       <Text style={s.title}>Weekly goal</Text>
       <Text style={s.sub}>Distance across all your activities, Monday to Sunday.</Text>
+      {target.fromPlan && (
+        <Text style={s.planNote}>You’re on a training plan, so this week’s target is {target.km} km, from your plan. Your own goal below is used when there’s no plan.</Text>
+      )}
       <View style={s.stepper}>
         <Pressable style={s.stepBtn} onPress={() => setKm(k => Math.max(1, k - 1))} accessibilityLabel="One km less"><Text style={s.stepTxt}>−</Text></Pressable>
         <Text style={s.value}>{km}<Text style={s.unit}> km</Text></Text>
@@ -45,6 +50,7 @@ function mkStyles(C: AppColors) {
   return StyleSheet.create({
     title: { fontFamily: Fonts.bold, fontSize: 17, color: C.t1, marginTop: 16 },
     sub: { fontFamily: Fonts.regular, fontSize: 13, color: C.t2, marginTop: 4 },
+    planNote: { fontFamily: Fonts.regular, fontSize: 13, color: C.t1, marginTop: 10, lineHeight: 18 },
     stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20 },
     stepBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
     stepTxt: { fontFamily: Fonts.semiBold, fontSize: 24, color: C.t1 },

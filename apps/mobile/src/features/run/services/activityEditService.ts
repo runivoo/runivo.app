@@ -91,11 +91,16 @@ export async function saveActivityEdit(runId: string, e: ActivityEdit): Promise<
 /** Removes the activity and its post. Zones it claimed and PACE it earned stay. */
 export async function deleteActivity(runId: string): Promise<void> {
   const local = await getRunById(runId);
+  let photoPaths: string[] = local?.photoPaths ?? [];
   if (local?.synced !== false) {
+    // Photo paths live on the run row; read them before the RPC removes it, so the files can go too.
+    const { data: row } = await supabase.from('runs').select('photo_paths').eq('id', runId).maybeSingle();
+    photoPaths = [...new Set([...photoPaths, ...((row?.photo_paths as string[] | null) ?? [])])];
     const { error } = await supabase.rpc('delete_activity', { p_run_id: runId });
     if (error) throw new Error(error.message);
   }
   await deleteRun(runId);
+  if (photoPaths.length > 0) supabase.storage.from(BUCKET).remove(photoPaths).catch(() => { /* best effort: the activity is already gone */ });
 }
 
 export async function fetchDefaultAudience(): Promise<Audience> {
