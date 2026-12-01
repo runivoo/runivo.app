@@ -26,8 +26,8 @@ const SITE_UPDATED = '2026-11-28';
 
 export const STATIC_PAGES: PageEntry[] = [
   {
-    path: '/', title: 'Runivo: run smarter with an AI running coach', absolute: true, kicker: 'Runivo',
-    description: 'A GPS running app with PaceX, an AI coach, and PACE rewards you can spend in the PACE Store. Join the waitlist.',
+    path: '/', title: 'Runivo: AI running coach and GPS running app for India', absolute: true, kicker: 'Runivo',
+    description: 'Runivo is a GPS running app for India with PaceX, an AI running coach, training plans and PACE rewards you can spend in the PACE Store. Join the waitlist.',
     updated: SITE_UPDATED, priority: 1, changeFrequency: 'weekly',
   },
   {

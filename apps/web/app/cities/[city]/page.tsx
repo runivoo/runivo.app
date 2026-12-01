@@ -20,7 +20,7 @@ type Props = { params: Promise<{ city: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = getCity((await params).city);
   if (!c) return {};
-  return pageMetadata({ title: c.title, description: c.description, path: `/cities/${c.slug}` });
+  return pageMetadata({ title: `${c.title}: routes, best months, tips`, description: c.description, path: `/cities/${c.slug}` });
 }
 
 export default async function CityPage({ params }: Props) {
