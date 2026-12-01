@@ -33,7 +33,7 @@ Status: **Done** = in the repo. **You** = needs Play Console, Firebase, EAS or a
 | Short description (80) | `short_description.txt` (79) | Done |
 | Full description (4,000) | `full_description.txt` (matches iOS, no Apple Health line) | Done |
 | App icon 512 x 512 | `apps/mobile/assets/icon.png` resized | **You** |
-| Feature graphic 1024 x 500 | Made from the iPhone line-up visual | **Open** |
+| Feature graphic 1024 x 500 | `store-metadata/android/en-US/images/featureGraphic.png` (Android-style phones) | Done |
 | Phone screenshots (2-8) | From the Android build: run, PaceX, plan, zones, PACE Store | **Open** |
 | Category | Health & Fitness | **You** |
 | Contact | runivo.official@gmail.com, website https://www.runivo.in | **You** |
