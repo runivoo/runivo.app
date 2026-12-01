@@ -8,6 +8,7 @@ import { RunivoMark } from '@mobile/shared/components/RunivoMark';
 import { appAlert } from '@mobile/shared/components/AppAlert';
 import { GoogleIcon } from '@mobile/shared/components/BrandIcons';
 import { PLATFORM } from '../../../config/platform';
+import { openMailApp } from '../../../shared/lib/openMailApp';
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -229,9 +230,7 @@ export default function AuthScreen({ mode }: Props) {
             <Text style={s.sub}>
               Open the email we sent to <Text style={s.strong}>{a.destination}</Text> on this phone and tap the link.
             </Text>
-            {Platform.OS === 'ios' && (
-              <Cta label="Open Mail" onPress={() => Linking.openURL('message://').catch(() => {})} s={s} C={C} />
-            )}
+            <Cta label="Open email app" onPress={() => { void openMailApp(); }} s={s} C={C} />
             <Pressable style={({ pressed }) => [s.pill, s.pillLight, s.mt, pressed && s.pressed]} onPress={() => a.setStage('code')}>
               <Text style={s.pillLightText}>Enter the 6-digit code instead</Text>
             </Pressable>
