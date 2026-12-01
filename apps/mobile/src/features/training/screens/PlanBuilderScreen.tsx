@@ -27,6 +27,7 @@ import {
   addRunnerRace, enterRace, raceForEvent, entrantsLabel, fmtRaceDate, ADD_RACE_MESSAGE, type RaceResult, type RaceDistanceOption,
 } from '../services/raceService';
 import { useFeatureGate } from '@features/subscription/hooks/useFeatureGate';
+import { useHardwareBack } from '../../../shared/hooks/useHardwareBack';
 import SetupShell from '../setup/SetupShell';
 import RaceSearchStep from '../setup/RaceSearchStep';
 import AddRaceStep, { newRaceProblem, type NewRace } from '../setup/AddRaceStep';
@@ -136,6 +137,8 @@ export default function PlanBuilderScreen() {
     if (i <= 0) return close();
     setStep(steps[i - 1]);
   };
+  // Android back goes to the previous step; the first step closes the builder.
+  useHardwareBack(() => { back(); return true; });
   const next = () => {
     const i = steps.indexOf(step);
     setStep(steps[Math.min(i + 1, steps.length - 1)]);

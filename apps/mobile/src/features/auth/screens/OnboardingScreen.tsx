@@ -7,7 +7,8 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { notifyOnboardingComplete } from '@mobile/shared/lib/onboardingEvents';
-import { View, Text, Pressable, StyleSheet, Animated, Dimensions, KeyboardAvoidingView, Platform, BackHandler } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import { useHardwareBack } from '../../../shared/hooks/useHardwareBack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -182,16 +183,11 @@ export default function OnboardingScreen() {
     }
   };
 
-  // Android hardware back steps to the previous question instead of closing the app.
-  const { index: obIndex, goBack: obGoBack } = ob;
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (obIndex > 0) { obGoBack(); return true; }
-      return false;
-    });
-    return () => sub.remove();
-  }, [obIndex, obGoBack]);
+  // Android back steps to the previous question instead of closing the app.
+  useHardwareBack(() => {
+    if (ob.index > 0) { ob.goBack(); return true; }
+    return false;
+  });
 
   const skipLabel = ob.stepKey === 'notifications' ? 'Not now' : 'Skip for now';
 
