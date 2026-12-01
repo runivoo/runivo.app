@@ -71,6 +71,11 @@ export const STATIC_PAGES: PageEntry[] = [
     updated: SITE_UPDATED, priority: 0.3, changeFrequency: 'yearly',
   },
   {
+    path: '/delete-account', title: 'Delete your account', kicker: 'Legal',
+    description: 'How to delete your Runivo account and data, in the app or by email, what is deleted and what may remain for a while.',
+    updated: '2026-12-01', priority: 0.2, changeFrequency: 'yearly',
+  },
+  {
     path: '/terms', title: 'Terms of Service', kicker: 'Legal',
     description: 'The terms and conditions for using the Runivo app and website, including accounts, PACE and what we expect from the community.',
     updated: SITE_UPDATED, priority: 0.3, changeFrequency: 'yearly',

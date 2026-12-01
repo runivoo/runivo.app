@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { pageMetadata } from '@/lib/seo/seo';
 import { staticPage } from '@/lib/seo/pages';
 import { LegalPage } from '@/components/templates/LegalPage';
@@ -8,7 +9,7 @@ export const metadata: Metadata = pageMetadata(staticPage('/privacy'));
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="26 November 2026">
+    <LegalPage title="Privacy Policy" updated="1 December 2026">
 
     <h2>Introduction</h2>
     <p>
@@ -71,7 +72,7 @@ export default function PrivacyPage() {
       <li><strong>Anthropic</strong> (the PaceX AI coach and Foot scan): only if you agree. See section 4.</li>
       <li><strong>PostHog</strong>: product analytics events tied to your account ID. You can turn this off in Settings.</li>
       <li><strong>Sentry</strong>: crash and performance reports, not linked to your account.</li>
-      <li><strong>Expo and Apple</strong>: delivering push notifications (your push token).</li>
+      <li><strong>Expo, Apple and Google (Firebase Cloud Messaging)</strong>: delivering push notifications (your push token).</li>
       <li><strong>Resend</strong>: sending emails such as your optional weekly digest (your email address).</li>
       <li><strong>Twilio</strong>: sending sign-in codes by SMS, if you sign in with a phone number (your phone number).</li>
       <li><strong>Apple and Google</strong>: if you sign in with them. <strong>Garmin, COROS and Polar</strong>: only if you connect them, once those connections are available.</li>
@@ -100,6 +101,7 @@ export default function PrivacyPage() {
       To exercise any of these rights, contact us at{' '}
       <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
       You can delete your account directly in the app: Profile → Settings (gear icon) → Delete account, at the bottom of the screen.
+      Without the app, follow the steps on <Link href="/delete-account">runivo.in/delete-account</Link>.
     </p>
 
     <h2>7. Security</h2>
