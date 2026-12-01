@@ -19,7 +19,6 @@ import { supabase } from '@shared/services/supabase';
 import { useTheme, Type, Fonts, Spacing, type AppColors } from '@theme';
 import {
   connectHealthStore,
-  readRecentWorkouts,
   rememberHealthConnection,
   setHealthStoreConnected,
 } from '../../../shared/services/healthService';
@@ -367,8 +366,12 @@ export default function ConnectedDevicesScreen() {
   const handleAhSync = async () => {
     setAhBusy(true);
     try {
-      await readRecentWorkouts(30);
-      await setHealthStoreConnected(true);
+      // Runs are saved as they finish; this re-checks permission (it can be taken
+      // back in the store's own settings) and refreshes the last-sync time.
+      if (!(await connectHealthStore())) {
+        appAlert(HEALTH_NAME, `Runivo can't reach ${HEALTH_NAME}. ${HEALTH_PERMISSION_HINT}`);
+        return;
+      }
       await loadHealthStore();
       showToast(`Synced with ${HEALTH_NAME}`);
     } catch {

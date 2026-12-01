@@ -4,6 +4,7 @@ import {
   ExerciseType,
   RecordingMethod,
   SdkAvailabilityStatus,
+  aggregateRecord,
   getGrantedPermissions,
   getSdkStatus,
   initialize,
@@ -135,24 +136,26 @@ async function readRuns(days: number): Promise<HealthWorkout[]> {
       .slice(0, 50);
     if (runs.length === 0) return [];
 
-    // A session carries no distance; it is the Distance records inside it.
-    const distances = have.has('read:Distance')
-      ? (await readRecords('Distance', { timeRangeFilter, pageSize: 1000 })).records
-      : [];
-
-    return runs.map(s => {
-      const start = Date.parse(s.startTime);
-      const end   = Date.parse(s.endTime);
-      const distanceMeters = distances
-        .filter(d => Date.parse(d.startTime) >= start && Date.parse(d.endTime) <= end)
-        .reduce((sum, d) => sum + d.distance.inMeters, 0);
-      return {
-        startTime: start,
-        endTime:   end,
+    // A session carries no distance. Health Connect's aggregate sums the Distance
+    // records inside it and drops duplicates between apps (its source priority).
+    // One at a time: Health Connect rate-limits bursts of calls.
+    const canReadDistance = have.has('read:Distance');
+    const out: HealthWorkout[] = [];
+    for (const s of runs) {
+      const distanceMeters = canReadDistance
+        ? (await aggregateRecord({
+            recordType: 'Distance',
+            timeRangeFilter: { operator: 'between', startTime: s.startTime, endTime: s.endTime },
+          })).DISTANCE.inMeters
+        : 0;
+      out.push({
+        startTime: Date.parse(s.startTime),
+        endTime:   Date.parse(s.endTime),
         distanceMeters,
         source:    s.metadata?.dataOrigin ?? 'Health Connect',
-      };
-    });
+      });
+    }
+    return out;
   } catch (err) {
     captureHandledError(err, { domain: 'health', operation: 'read-health-connect-runs' });
     return [];

@@ -251,7 +251,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Live Activity on the lock screen and Dynamic Island during a run (L2).
     // Creates the widget extension target and an App Group
     // (group.<bundleIdentifier>); frequentUpdates lets the run update every few seconds.
-    ['expo-widgets', { frequentUpdates: true, widgets: [] }],
+    // Ids spelled out (they equal the plugin's fallbacks) so prebuild has nothing to guess.
+    ['expo-widgets', {
+      frequentUpdates: true,
+      widgets: [],
+      groupIdentifier: 'group.com.mehtabafsar.runivo',
+      bundleIdentifier: 'com.mehtabafsar.runivo.ExpoWidgetsTarget',
+    }],
     // L4: the Apple Watch companion (targets/watch). Opt in with RUNIVO_WATCH=1
     // so a phone-only build never depends on the watch target compiling.
     ...(process.env.RUNIVO_WATCH === '1' ? ['@bacons/apple-targets' as const] : []),
