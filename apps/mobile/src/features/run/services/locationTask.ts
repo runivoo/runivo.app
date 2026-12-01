@@ -239,9 +239,9 @@ export async function startBackgroundTracking(
     pausesUpdatesAutomatically:       false,
     activityType:            Location.ActivityType.Fitness,
     foregroundService: {
-      notificationTitle:   'Runivo is tracking your run',
-      notificationBody:    'Running in the background…',
-      notificationColor:   '#D93518',
+      notificationTitle:   'Run in progress',
+      notificationBody:    'Runivo is recording your run. Tap to open.',
+      notificationColor:   '#F2A43A',
       killServiceOnDestroy: false,
     },
   });
