@@ -9,6 +9,7 @@ import { appAlert } from '@mobile/shared/components/AppAlert';
 import { GoogleIcon } from '@mobile/shared/components/BrandIcons';
 import { PLATFORM } from '../../../config/platform';
 import { openMailApp } from '../../../shared/lib/openMailApp';
+import { useHardwareBack } from '../../../shared/hooks/useHardwareBack';
 import React, { useMemo, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +52,15 @@ export default function AuthScreen({ mode }: Props) {
       setSocial(null);
     }
   }
+
+  // Android back walks back through the stages, like the on-screen back button.
+  useHardwareBack(() => {
+    if (a.stage === 'choose') return false;
+    if (a.stage === 'password') a.setStage('choose');
+    else if (a.stage === 'passwordSignup') a.setStage('password');
+    else a.back();
+    return true;
+  });
 
   // The older password forms keep their own layout and back button.
   if (a.stage === 'password') {
