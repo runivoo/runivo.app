@@ -40,7 +40,7 @@ export default function PrivacyPage() {
 
     <h3>Health and fitness</h3>
     <p>
-      Distance, time, pace, heart rate, cadence, elevation and similar workout metrics from your runs. If you allow it, Runivo reads your past running workouts from Apple Health to set a starting baseline, and saves completed runs to Apple Health as workouts. If you connect Garmin, COROS or Polar, we receive the workouts they share. You may also give your age range, sex, height, weight and running goals to personalise targets. You can withdraw consent for imported health data at any time in Settings, which deletes what we imported.
+      Distance, time, pace, heart rate, cadence, elevation and similar workout metrics from your runs. If you allow it, Runivo reads your past running workouts from Apple Health (iPhone) or Health Connect (Android) to set a starting baseline, and saves completed runs there as workouts. From Health Connect, Runivo reads only exercise sessions and distance, and writes only exercise sessions, distance and active calories. Data from Apple Health and Health Connect is used only to provide these features: it is never sold, never used for advertising, and never shared except with the service providers described in this policy. If you connect Garmin, COROS or Polar, we receive the workouts they share. You may also give your age range, sex, height, weight and running goals to personalise targets. You can withdraw consent for imported health data at any time in Settings, which deletes what we imported.
     </p>
 
     <h3>Content you create</h3>
