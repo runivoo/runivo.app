@@ -163,6 +163,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.VIBRATE',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.POST_NOTIFICATIONS',
+      // Health Connect: only what src/shared/services/health/store.android.ts asks for.
+      // Each one is declared in Play Console (docs/PLAY_CHECKLIST.md).
+      'android.permission.health.READ_EXERCISE',
+      'android.permission.health.WRITE_EXERCISE',
+      'android.permission.health.READ_DISTANCE',
+      'android.permission.health.WRITE_DISTANCE',
+      'android.permission.health.WRITE_ACTIVE_CALORIES_BURNED',
     ],
     // Libraries may add these on their own; the app must not ship them.
     blockedPermissions: [
@@ -276,6 +283,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         background: false,
       },
     ],
+    // Health Connect: adds the permission-rationale intent filter and activity alias.
+    'react-native-health-connect',
+    // Health Connect's client library needs Android 8 (API 26) or newer.
+    ['expo-build-properties', { android: { minSdkVersion: 26 } }],
     '@maplibre/maplibre-react-native',
     '@sentry/react-native',
     'expo-updates',

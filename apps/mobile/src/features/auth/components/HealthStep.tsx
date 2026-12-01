@@ -3,7 +3,7 @@ import { View, Text, Switch, ScrollView, ActivityIndicator } from 'react-native'
 import { HeartPulse } from '@mobile/shared/icons/lucideCompat';
 import { healthBaseline, formatDuration, type HealthBaseline } from '@shared/engine/onboarding';
 import { track } from '@shared/services/analytics';
-import { readRecentWorkouts, setAppleHealthConnected } from '@mobile/shared/services/healthService';
+import { connectHealthStore, readRecentWorkouts, setHealthStoreConnected } from '@mobile/shared/services/healthService';
 import { useTheme } from '@theme';
 import { mkStep } from './onboardingStyles';
 import { PLATFORM } from '../../../config/platform';
@@ -36,17 +36,19 @@ export default function HealthStep({ consent, baseline, onChange }: Props) {
     const req = ++requestRef.current;
     if (!on) {
       onChange(false, null); setChecked(false); setLoading(false);
-      setAppleHealthConnected(false).catch(() => {});
+      setHealthStoreConnected(false).catch(() => {});
       return;
     }
     onChange(true, null);
     setLoading(true);
     try {
+      // Asks for permission and, when given, records consent: finished runs are
+      // saved to the store from now on, as the step says (writes check this).
+      const connected = await connectHealthStore();
+      if (req !== requestRef.current) return;
+      if (!connected) { onChange(false, null); return; }
       const workouts = await readRecentWorkouts(90);
       if (req !== requestRef.current) return;
-      // Permission granted: finished runs are saved to Health from now on, as the
-      // step says (writes check this connection).
-      setAppleHealthConnected(true).catch(() => {});
       const b = healthBaseline(workouts, Date.now(), 90);
       onChange(true, b);
       track('onboarding_health_import');

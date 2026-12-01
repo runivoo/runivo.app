@@ -32,7 +32,7 @@ export type OnboardingStepKey = typeof ONBOARDING_STEPS[number]['key'];
 export type OnboardingVariant = 'full' | 'short';
 export const SHORT_PATH_SKIPS: readonly OnboardingStepKey[] = ['health', 'about'];
 /** The steps for a variant. (`_goal` is kept for callers; no step depends on it now.) */
-/** The onboarding steps for this path. `hasHealthStore` false (Android today) drops the health import step. */
+/** The onboarding steps for this path. `hasHealthStore` false (no phone health store) drops the health import step. */
 export function stepsFor(variant: OnboardingVariant, _goal: RunningGoal | null = null, hasHealthStore = true) {
   return ONBOARDING_STEPS.filter(s =>
     (variant !== 'short' || !SHORT_PATH_SKIPS.includes(s.key)) && (hasHealthStore || s.key !== 'health'));

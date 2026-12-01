@@ -31,7 +31,7 @@ Status: **Done** = in the repo. **You** = needs Play Console, Firebase, EAS or a
 |---|---|---|
 | Title (30) | `apps/mobile/store-metadata/android/en-US/title.txt` (29) | Done |
 | Short description (80) | `short_description.txt` (79) | Done |
-| Full description (4,000) | `full_description.txt` (matches iOS, no Apple Health line) | Done |
+| Full description (4,000) | `full_description.txt` (matches iOS; Health Connect in place of Apple Health) | Done |
 | App icon 512 x 512 | `apps/mobile/assets/icon.png` resized | **You** |
 | Feature graphic 1024 x 500 | `store-metadata/android/en-US/images/featureGraphic.png` (Android-style phones) | Done |
 | Phone screenshots (2-8) | From the Android build: run, PaceX, plan, zones, PACE Store | **Open** |
@@ -48,7 +48,8 @@ Status: **Done** = in the repo. **You** = needs Play Console, Firebase, EAS or a
 | Content rating | IARC questionnaire: users interact (feed, comments, club chat), share location with friends only when they turn it on, no violence, no gambling | **You** |
 | Target audience | 13 and over (age screen refuses under 13) | **You** |
 | News app | No | **You** |
-| Health apps declaration | Fitness tracking; not a medical device; no Health Connect in v1 | **You** |
+| Health apps declaration | Fitness tracking; not a medical device | **You** |
+| Health Connect permissions | Declare each in App content → Health apps. Read exercise, read distance: "Imports the runner's past runs, only after they turn it on, to set their starting fitness baseline." Write exercise, write distance, write active calories: "Saves each run the runner records to Health Connect, only while they keep it connected." No other types, no background read, no history read. Privacy policy link: https://www.runivo.in/privacy | **You** |
 | Foreground service | Type `location`: "Records the runner's GPS route, distance and pace during a run the runner started, with the screen off. Stops when the run ends." Video: start a run, lock the phone, show the notification, unlock, run continues | **You** (video) |
 | Account deletion | In app: Profile → Settings → Delete account. Web: https://www.runivo.in/delete-account | Done |
 | Government app / financial features | No | **You** |
@@ -64,7 +65,7 @@ Must match [the privacy policy](../apps/web/app/privacy/page.tsx). Data is encry
 | Email address | Yes | No | Yes (one sign-in method needed) | Account management, developer communications |
 | Phone number | Yes | No | Yes | Account management |
 | User IDs | Yes | No | No | App functionality, analytics |
-| Health and fitness (workouts, optional age range, height, weight) | Yes | No | Partly | App functionality, personalisation |
+| Health and fitness (workouts, Health Connect runs if turned on, optional age range, height, weight) | Yes | No | Partly | App functionality, personalisation |
 | Photos | Yes | No | Yes | App functionality |
 | Messages (club chat), other user content (posts, comments) | Yes | No | Yes | App functionality |
 | App interactions | Yes | No | Yes (can be turned off) | Analytics |
@@ -78,8 +79,9 @@ Must match [the privacy policy](../apps/web/app/privacy/page.tsx). Data is encry
 | Check | How to verify | Status |
 |---|---|---|
 | Target API level | The built AAB targets the level Play currently requires (Expo SDK 55 default) | **You** (check in Play after upload) |
-| Permissions | Fine/coarse location, foreground service (location), camera, notifications, calendar, vibrate, boot completed. Blocked: background location, media, storage reads, microphone (`app.config.ts`) | Done |
+| Permissions | Fine/coarse location, foreground service (location), camera, notifications, calendar, vibrate, boot completed, Health Connect (read/write exercise and distance, write active calories). Blocked: background location, media, storage reads, microphone (`app.config.ts`) | Done |
 | Push | Firebase Android app + `GOOGLE_SERVICES_JSON` EAS file variable + FCM v1 key in EAS | **You** |
 | Maps | `EXPO_PUBLIC_MAP_TILE_KEY` set for the store build (same as iOS) | **You** |
 | Pre-launch report | No crashes, no blocking accessibility issues | **Open** |
+| Health Connect | On Android 14+: Settings → Connected devices → Health Connect → allow; finish a run; it shows in Health Connect. On Android 13: the app sends you to Play to install Health Connect first. Min SDK is 26 (Android 8) | **Open** |
 | Battery savers | 10 km screen-off run on a Xiaomi/Redmi/Realme and a Samsung, no gap over 30 s | **Open** |

@@ -24,6 +24,7 @@ TRACK EVERY RUN
 • Keeps tracking with your screen locked
 • Live distance, pace and time in your notifications while you run
 • Optional auto-pause and voice updates
+• Save runs to Health Connect if you allow it; your past workouts set your starting fitness
 
 RUN WITH FRIENDS
 • See which friends are running right now and cheer them on mid-run
