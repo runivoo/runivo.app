@@ -22,6 +22,9 @@
       "ios": {
         "simulator": false
       },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://uneotxtbsnnhytuqsuwd.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_jGJ_RkNcP24T8MONE6y7bQ_rr641ZpT",
@@ -64,7 +67,7 @@
       },
       "android": {
         "serviceAccountKeyPath": "./google-services-key.json",
-        "track": "production",
+        "track": "alpha",
         "releaseStatus": "completed"
       }
     },
