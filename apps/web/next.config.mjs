@@ -31,6 +31,24 @@ const CSP = [
   ...(isDev ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
+// The safety-link page (/live) draws its map with Leaflet from unpkg (pinned by integrity hash in
+// supabase/functions/safety-share/page.ts) and OpenStreetMap tiles. It needs its own policy: the
+// site-wide one would block both and the page would show no map. It loads nothing else.
+const LIVE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://unpkg.com",
+  "style-src 'self' 'unsafe-inline' https://unpkg.com",
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com",
+  "connect-src 'self'",
+  "font-src 'self' data:",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "form-action 'none'",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
+].join('; ');
+
 const SECURITY_HEADERS = [
   { key: 'Content-Security-Policy', value: CSP },
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -46,7 +64,11 @@ const SECURITY_HEADERS = [
 const config = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // Listed after the rule above: where two rules set the same header, the later one wins.
+      { source: '/live', headers: [{ key: 'Content-Security-Policy', value: LIVE_CSP }] },
+    ];
   },
 };
 

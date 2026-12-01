@@ -34,7 +34,7 @@ export function RivalAlert() {
       const since = new Date(Date.now() - 86_400_000).toISOString();
       const { data } = await supabase.from('notifications')
         .select('id, title, body, created_at, action_url')
-        .eq('user_id', session.user.id).eq('type', 'territory_lost')
+        .eq('user_id', session.user.id).in('type', ['zone_attacked', 'territory_lost'])
         .gte('created_at', since).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (live) setLost((data as Lost | null) ?? null);
     })().catch(() => {});

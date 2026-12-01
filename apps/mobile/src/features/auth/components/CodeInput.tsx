@@ -29,7 +29,7 @@ export default function CodeInput({ value, onChange, onComplete, error, autoFocu
           const ch = value[i] ?? '';
           const active = i === Math.min(value.length, 5);
           return (
-            <View key={i} style={[s.box, active && s.boxActive, error && value.length === 6 && s.boxError]}>
+            <View key={i} style={[s.box, active && s.boxActive, error && s.boxError]}>
               <Text style={s.digit}>{ch}</Text>
             </View>
           );

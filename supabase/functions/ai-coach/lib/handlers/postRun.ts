@@ -4,7 +4,7 @@ import { readCache, writeCache } from '../aiCache.ts';
 import { complete, logUsage, parseJsonReply, replyText } from '../anthropicClient.ts';
 import type { AnthropicClient } from '../anthropicClient.ts';
 import { runnerProfileLine } from '../contextFormat.ts';
-import { contextHash, fmtDist, fmtDuration, fmtPaceSec, paceSecPerKm, todayISODate } from '../format.ts';
+import { contextHash, fmtDist, fmtDuration, fmtPaceSec, paceSecPerKm } from '../format.ts';
 import { jsonResponse } from '../http.ts';
 import { PERSONA_POST_RUN, postRunJsonShape, withGuardrails } from '../prompts.ts';
 import type { Db, PostRunPayload, UserContext } from '../types.ts';
@@ -57,7 +57,7 @@ export async function handlePostRun(
   else                         zoneName = 'Hard';
 
   // Today's nutrition context (for recovery prescription)
-  const todayStr     = todayISODate();
+  const todayStr     = ctx.today;
   const todayLog     = ctx.nutrition?.dailyLogs.find(d => d.date === todayStr) ?? null;
   const todayKcal    = todayLog?.kcal    ?? 0;
   const todayProtein = todayLog?.proteinG ?? 0;

@@ -21,7 +21,9 @@ export async function GET(req: Request): Promise<Response> {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex',
-    'Referrer-Policy': 'no-referrer',
+    // Origin only: OpenStreetMap's tile servers refuse requests with no Referer, and the
+    // link's token (in the query string) is never part of an origin.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
   };
   if (!base || !TOKEN.test(token)) {
     return new NextResponse(EXPIRED, { status: 404, headers });

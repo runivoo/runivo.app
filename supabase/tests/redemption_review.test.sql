@@ -45,6 +45,7 @@ SELECT pg_temp.check(public.review_redemption((SELECT id FROM public.pace_redemp
 SELECT pg_temp.check((SELECT pace_balance FROM public.profiles WHERE id = 'a9200000-0000-4000-8000-000000000002') = (SELECT pace_balance FROM b) + 300, 'PACE refunded');
 SELECT pg_temp.check((SELECT count(*) FROM public.reward_codes WHERE reward_id = 'a9a00000-0000-4000-8000-0000000000a1' AND assigned_to IS NULL) = 1, 'the code is back in the pool');
 SELECT pg_temp.check(public.review_redemption((SELECT id FROM public.pace_redemptions WHERE user_id = 'a9200000-0000-4000-8000-000000000002'), true) = 'not_held', 'a decision can''t be made twice');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notifications WHERE user_id = 'a9200000-0000-4000-8000-000000000002' AND type = 'system' AND title LIKE '%not approved'), 'the runner is told their PACE is back');
 
 -- Approve path: flag the clean runner, redeem a second reward, approve.
 INSERT INTO public.pace_store_rewards (id, brand, title, description, pace_cost, value_label, partner_id, code_mode, static_code) VALUES
@@ -56,4 +57,5 @@ SELECT public.redeem_reward('a9100000-0000-4000-8000-000000000001', 'a9a00000-00
 SELECT pg_temp.check(public.review_redemption((SELECT id FROM public.pace_redemptions WHERE reward_id = 'a9a00000-0000-4000-8000-0000000000a2'), true) = 'approved', 'staff approve');
 SELECT pg_temp.check((SELECT fulfillment_code FROM public.pace_redemptions WHERE reward_id = 'a9a00000-0000-4000-8000-0000000000a2') = 'SOCKS', 'the code is released');
 SELECT pg_temp.check(NOT EXISTS (SELECT 1 FROM public.redemption_holds), 'no held codes left behind');
+SELECT pg_temp.check(EXISTS (SELECT 1 FROM public.notifications WHERE user_id = 'a9100000-0000-4000-8000-000000000001' AND type = 'system' AND title LIKE '%is ready'), 'the runner is told their code is ready');
 ROLLBACK;

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { getNutritionProfile, getRunById, getPlayer, getRuns, type StoredRun } from '@shared/services/store';
+import { getWeightKg } from '@shared/services/weight';
+import { getRunById, getPlayer, getRuns, type StoredRun } from '@shared/services/store';
 import { supabase } from '@shared/services/supabase';
 import type { RunPost } from '../../utils/runSummaryTypes';
 
@@ -36,9 +37,7 @@ export function useRunPlayerContext(runId: string) {
   }, [runId]);
 
   useEffect(() => {
-    getNutritionProfile().then(p => {
-      if (p?.weightKg) setWeightKg(p.weightKg);
-    }).catch(() => {});
+    getWeightKg().then(kg => { if (kg) setWeightKg(kg); }).catch(() => {});
   }, []);
 
   return { weightKg, tier, runsCompleted, recentAvgPace, authorName, stored, post, setPost };

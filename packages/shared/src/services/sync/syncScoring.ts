@@ -9,7 +9,7 @@
 import { supabase } from '../supabase';
 import { isPlus } from '../../engine/entitlements';
 import {
-  getPlayer, savePlayer, saveRun, getRunById, getTerritoryPolygons, deleteTerritory, type StoredRun,
+  localDateString, getPlayer, savePlayer, saveRun, getRunById, getTerritoryPolygons, deleteTerritory, type StoredRun,
 } from '../store';
 import type { TerritoryTier } from '../../types/game';
 import { hasAiConsent } from '../aiConsent';
@@ -114,7 +114,7 @@ async function postRunDebrief(runId: string, userId: string): Promise<void> {
     // 5.1.2(i)); the server refuses without it as well.
     if (!(await hasAiConsent())) return;
     const { data: debriefData } = await supabase.functions.invoke('ai-coach', {
-      body: { feature: 'post_run', runId },
+      body: { feature: 'post_run', runId, localDate: localDateString() },
     });
     if (!debriefData?.data) return;
     const p = debriefData.data as { praise?: string; analysis?: string; suggestion?: string; recovery?: string };

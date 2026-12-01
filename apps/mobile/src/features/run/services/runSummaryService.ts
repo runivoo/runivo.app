@@ -1,4 +1,5 @@
-import { getRunById, saveRun, getDefaultShoe, getShoes, getNutritionProfile } from '@shared/services/store';
+import { getRunById, saveRun, getDefaultShoe, getShoes } from '@shared/services/store';
+import { getWeightKg } from '@shared/services/weight';
 import type { StoredRun, StoredShoe } from '@shared/services/store';
 import { writeRunToHealth } from '@mobile/shared/services/healthService';
 import { estimateRunCalories } from '@shared/services/nutrition';
@@ -115,10 +116,9 @@ export async function syncRunToHealth(run: {
   success?: boolean; duration: number; distance: number; startTime?: number;
 }, activityType?: string): Promise<void> {
   if (!run.success || run.duration <= 0) return;
-  const profile = await getNutritionProfile().catch(() => undefined);
   // No weight on file means no honest calorie figure: leave energy out rather than
   // writing an estimate built on an assumed 70 kg into the runner's Health data.
-  const weightKg = profile?.weightKg;
+  const weightKg = await getWeightKg();
   const now = Date.now();
   await writeRunToHealth({
     startTime:      run.startTime ?? (now - run.duration * 1000),

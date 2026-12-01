@@ -28,7 +28,7 @@ export function renderWaitlistEmail(city: string | null): { subject: string; htm
   const text = [
     `You're in.`,
     ``,
-    `Thanks for joining the ${SITE_NAME} waitlist${where}. We'll email you when ${SITE_NAME} opens, and now and then with big news. You can unsubscribe anytime.`,
+    `Thanks for joining the ${SITE_NAME} waitlist${where}. We'll email you when ${SITE_NAME} opens, and now and then with big news. To stop hearing from us, just reply to this email and we will remove you.`,
     ``,
     `"${FOUNDER_QUOTE}"`,
     `Mehtab, Founder, ${SITE_NAME}`,

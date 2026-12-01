@@ -7,6 +7,9 @@ import {
 } from '@shared/engine/training';
 import { sessionFromCoach, type CoachSession } from '@shared/engine/coachSession';
 import { matchUnseenRuns } from '@shared/engine/planReview';
+import {
+  previewPlanChange, touchedSessions, undoPlanChange, type PlanChange, type PlanChangeRecord,
+} from '@shared/engine/planChanges';
 import { leaveRace } from './raceService';
 
 /**
@@ -209,4 +212,81 @@ export async function checkInAnswered(planId: string, weekStart: string): Promis
 
 export async function markCheckInAnswered(planId: string, weekStart: string): Promise<void> {
   try { await AsyncStorage.setItem(`${CHECKIN_SEEN}${planId}.${weekStart}`, '1'); } catch { /* Worst case the check-in is asked once more. */ }
+}
+
+// ── Changes the runner approved, and undoing them ────────────────────────────
+
+const HISTORY = 'runivo.planChanges.';
+const HISTORY_KEEP = 10;
+
+/** The latest changes to this plan, newest first. Kept on the device. */
+export async function getChangeHistory(planId: string): Promise<PlanChangeRecord[]> {
+  try {
+    const raw = await AsyncStorage.getItem(HISTORY + planId);
+    const list = raw ? (JSON.parse(raw) as PlanChangeRecord[]) : [];
+    return Array.isArray(list) ? list : [];
+  } catch { /* An unreadable history just means there is nothing to undo. */ return []; }
+}
+
+async function saveHistory(planId: string, list: PlanChangeRecord[]): Promise<void> {
+  try { await AsyncStorage.setItem(HISTORY + planId, JSON.stringify(list.slice(0, HISTORY_KEEP))); } catch { /* Undo is best-effort. */ }
+}
+
+export type ApplyResult =
+  | { status: 'applied'; record: PlanChangeRecord; lines: string[] }
+  | { status: 'no_plan' | 'nothing_to_change' };
+
+/**
+ * Applies a change the runner approved (from PaceX or the "ill or injured"
+ * button) to the active plan, saves it, and records it so it can be undone.
+ * The change is checked against the plan as it is right now, so a card from
+ * earlier in the chat cannot touch sessions that have since been done or moved.
+ */
+export async function applyChangeToPlan(change: PlanChange, source: 'coach' | 'manual'): Promise<ApplyResult> {
+  const ap = (await fetchActivePlan().catch(() => null)) ?? (await getCachedPlan());
+  if (!ap) return { status: 'no_plan' };
+  const today = localToday();
+  const pv = previewPlanChange(ap.plan, change, today);
+  if (!pv) return { status: 'nothing_to_change' };
+
+  const record: PlanChangeRecord = {
+    id: `chg-${Date.now().toString(36)}`,
+    at: new Date().toISOString(),
+    summary: change.summary,
+    source,
+    touched: touchedSessions(ap.plan, pv.plan),
+  };
+  await savePlan({ id: ap.id, plan: pv.plan });
+  await saveHistory(ap.id, [record, ...(await getChangeHistory(ap.id))]);
+  // A server-side trail of what was changed and why (best effort; the app does not depend on it).
+  void Promise.resolve(supabase.from('plan_adaptations').insert({
+    plan_id: ap.id,
+    week_number: weekOf(pv.plan, today)?.index ?? 1,
+    adaptation_note: `${source === 'coach' ? 'PaceX' : 'Runner'}: ${change.summary}`,
+    adapted_sessions: pv.lines,
+  })).catch(() => {});
+  return { status: 'applied', record, lines: pv.lines };
+}
+
+/** What a change would do to the active plan today, for the preview card. Null when it would do nothing. */
+export async function previewChange(change: PlanChange): Promise<string[] | null> {
+  const ap = (await getCachedPlan()) ?? (await fetchActivePlan().catch(() => null));
+  if (!ap) return null;
+  return previewPlanChange(ap.plan, change, localToday())?.lines ?? null;
+}
+
+export type UndoResult = { status: 'undone'; restored: number; kept: number } | { status: 'no_plan' | 'nothing_to_undo' | 'not_found' };
+
+/** Undo one recorded change (the latest when no id is given). Sessions changed since are left alone. */
+export async function undoChange(recordId?: string): Promise<UndoResult> {
+  const ap = (await fetchActivePlan().catch(() => null)) ?? (await getCachedPlan());
+  if (!ap) return { status: 'no_plan' };
+  const history = await getChangeHistory(ap.id);
+  if (history.length === 0) return { status: 'nothing_to_undo' };
+  const rec = recordId ? history.find(h => h.id === recordId) : history[0];
+  if (!rec) return { status: 'not_found' };
+  const { plan, restored, kept } = undoPlanChange(ap.plan, rec);
+  if (restored > 0) await savePlan({ id: ap.id, plan });
+  await saveHistory(ap.id, history.filter(h => h.id !== rec.id));
+  return { status: 'undone', restored, kept };
 }

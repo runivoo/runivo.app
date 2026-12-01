@@ -8,6 +8,7 @@ import {
   type StoredRun,
 } from '@shared/services/store';
 import type { TerritoryPolygon } from '@shared/types/game';
+import { getWeightKg } from '@shared/services/weight';
 import { ensureTodaysMissions } from '@shared/services/missionStore';
 import type { Mission } from '@shared/services/missions';
 
@@ -70,7 +71,7 @@ export async function fetchDashboardData(_userId: string): Promise<DashboardData
       nutEntries.filter(e => e.source !== 'run').reduce((s, e) => s + e.kcal, 0),
     );
     calorieGoal = nutProf?.dailyGoalKcal ?? 2000;
-    weightKg = nutProf?.weightKg ?? 70;
+    weightKg = (await getWeightKg()) ?? 70;
   } catch { /* The nutrition card is optional; the dashboard renders without it. */ }
 
   const recentRuns = [...allRuns]

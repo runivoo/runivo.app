@@ -20,7 +20,7 @@ describe('parseCoachReply', () => {
     expect(r.session?.steps[1]?.pace).toEqual({ fast: 285, slow: 295 }); // reordered
   });
   it('plain replies have no card', () => {
-    expect(parseCoachReply('Rest today.')).toEqual({ text: 'Rest today.', session: null });
+    expect(parseCoachReply('Rest today.')).toEqual({ text: 'Rest today.', session: null, change: null });
   });
   it('drops bad blocks but keeps the text', () => {
     for (const bad of [

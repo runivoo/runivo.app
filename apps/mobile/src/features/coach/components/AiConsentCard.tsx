@@ -37,8 +37,12 @@ export default function AiConsentCard({ onGranted, onDecline, compact = false }:
         Here is exactly what is sent:
       </Text>
       <View style={s.list}>
-        <Text style={s.item}>• Your runs: distance, time, pace, heart rate and similar stats</Text>
-        <Text style={s.item}>• Your goal, experience, age range and weight, if you added them</Text>
+        <Text style={s.item}>• Your runs from the last 90 days: distance, time, pace, heart rate, cadence, elevation and calories</Text>
+        <Text style={s.item}>• Your goal, experience, age range, race and its date, run days, and any niggles or "returning from a break" you told us about</Text>
+        <Text style={s.item}>• Your training plan and how much of it you have done</Text>
+        <Text style={s.item}>• The size and freshness of your zones, your PACE and your rank</Text>
+        <Text style={s.item}>• Your shoes: brand, model and distance</Text>
+        <Text style={s.item}>• Nutrition goals and logs, only if you added them</Text>
         <Text style={s.item}>• Imported health data, only if you turned that on</Text>
         <Text style={s.item}>• Anything you type to PaceX</Text>
         <Text style={s.item}>• A foot photo, only when you use Foot scan</Text>

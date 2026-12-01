@@ -44,7 +44,7 @@ export const PAYWALL_COPY: Record<PaywallReason | 'default', { lead: string; acc
   },
   map_styles: {
     lead: 'See your city', accent: 'differently.',
-    sub: 'Terrain and satellite maps come with Plus.',
+    sub: 'More map styles are coming to Plus.',
   },
   training: {
     lead: 'Train for', accent: 'race day.',

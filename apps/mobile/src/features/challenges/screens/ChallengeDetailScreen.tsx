@@ -1,4 +1,5 @@
 /** C4: one challenge — everyone's progress against the target. */
+import { appAlert } from '@mobile/shared/components/AppAlert';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +45,7 @@ export default function ChallengeDetailScreen() {
             <Text style={s.heroTitle}>{c.title}</Text>
             <Text style={s.heroBody}>{METRIC_LABEL[c.metric].name}: reach {c.target} {unit} between {fmtDay(c.startsAt)} and {fmtDay(c.endsAt)}. {daysLeft(c.endsAt)}.</Text>
             {c.myStatus === 'invited' && (
-              <Pressable style={s.joinBtn} onPress={() => respondChallenge(c.id, true).then(load).catch(() => {})} accessibilityRole="button">
+              <Pressable style={s.joinBtn} onPress={() => respondChallenge(c.id, true).then(load).catch(() => appAlert("Couldn't join the challenge", 'Check your connection and try again.'))} accessibilityRole="button">
                 <Text style={s.joinTxt}>Join challenge</Text>
               </Pressable>
             )}

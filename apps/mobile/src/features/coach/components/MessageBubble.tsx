@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { PaceXOrb } from '@mobile/shared/components/PaceXOrb';
 import { Fonts, useTheme, type AppColors } from '@theme';
 import { CoachMessageCard } from './CoachMessageCard';
+import { PlanChangeCard } from './PlanChangeCard';
 import { CoachSessionCard } from './CoachSessionCard';
 import { parseCoachReply } from '@shared/engine/coachSession';
 import { aiReportProps } from '@mobile/shared/lib/promptReport';
@@ -64,7 +65,7 @@ export function MessageBubble({ role, content, type, animate = false }: Props) {
   const ss = useMemo(() => mkStyles(C), [C]);
   const isUser = role === 'user';
   // PaceX may end a reply with a <session> card (ai-coach chat prompt).
-  const reply = useMemo(() => (isUser ? { text: content, session: null } : parseCoachReply(content)), [content, isUser]);
+  const reply = useMemo(() => (isUser ? { text: content, session: null, change: null } : parseCoachReply(content)), [content, isUser]);
   const revealed = useTypewriter(reply.text, animate && !isUser);
 
   if (!isUser && type && type !== 'text') {
@@ -94,6 +95,7 @@ export function MessageBubble({ role, content, type, animate = false }: Props) {
           </Text>
         </Pressable>
         {reply.session && revealed === reply.text && <CoachSessionCard session={reply.session} />}
+        {reply.change && revealed === reply.text && <PlanChangeCard change={reply.change} />}
       </View>
       {isUser && <View style={{ width: 32 }} />}
     </View>

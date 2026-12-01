@@ -1,5 +1,6 @@
 import { ENGINE } from '@shared/engine/runEngine';
 import { SponsoredChallenges } from '../components/SponsoredChallenges';
+import { ErrorState } from '@mobile/shared/components/ErrorState';
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ export default function PACEStoreScreen() {
   const s = useMemo(() => mkStyles(C), [C]);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
-  const { paceBalance, paceWeeklyEarned, capLimit, weeklyPct, runnerRank, rewards, rewardsLoaded, refresh } = usePACEStore();
+  const { paceBalance, paceWeeklyEarned, capLimit, weeklyPct, runnerRank, rewards, rewardsLoaded, loadError, refresh } = usePACEStore();
   // Back from a reward: pick up its new state (redeemed, code, stock left).
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
@@ -119,7 +120,10 @@ export default function PACEStoreScreen() {
             <RewardCard reward={featured} onPress={open} />
           </View>
         )}
-        {rewardsLoaded && shown.length === 0 && (
+        {rewardsLoaded && loadError && shown.length === 0 && (
+          <ErrorState title="Couldn't load the store" onRetry={refresh} />
+        )}
+        {rewardsLoaded && !loadError && shown.length === 0 && (
           <View style={s.emptyCard}>
             <Text style={s.emptyTitle}>No rewards in your area yet</Text>
             <Text style={s.emptyBody}>Partner rewards open city by city. Keep running to build your PACE, and offers will appear here when they reach you.</Text>

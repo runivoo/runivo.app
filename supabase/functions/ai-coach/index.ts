@@ -18,8 +18,9 @@ import { handlePostRun } from './lib/handlers/postRun.ts';
 import { handleQuickPrompts } from './lib/handlers/quickPrompts.ts';
 import { handleTerritoryStrategy } from './lib/handlers/territoryStrategy.ts';
 import { handleWeeklyBrief } from './lib/handlers/weeklyBrief.ts';
+import { runnerToday } from './lib/format.ts';
 import { jsonResponse, preflightResponse, textResponse } from './lib/http.ts';
-import { SAFE_REDIRECT_MESSAGE, detectRedFlag } from './lib/redFlags.ts';
+import { redFlagReply } from './lib/redFlags.ts';
 import { parseFoodScanInput, parseRequest } from './lib/requestValidation.ts';
 
 Deno.serve(async (req) => {
@@ -48,10 +49,11 @@ Deno.serve(async (req) => {
     // thing standing between a user and an unsafe reply. Still logs the exchange
     // to coach_messages so the chat history reflects what was actually said.
     // It stays free: safety is never charged for, so it sits before the Plus gate.
-    if (feature === 'coach_chat' && detectRedFlag(message)) {
+    const fixedReply = feature === 'coach_chat' ? redFlagReply(message) : null;
+    if (fixedReply) {
       await supabase.from('coach_messages').insert({ user_id: user.id, role: 'user', content: message ?? '' });
-      await supabase.from('coach_messages').insert({ user_id: user.id, role: 'assistant', content: SAFE_REDIRECT_MESSAGE });
-      return jsonResponse(200, { data: SAFE_REDIRECT_MESSAGE });
+      await supabase.from('coach_messages').insert({ user_id: user.id, role: 'assistant', content: fixedReply });
+      return jsonResponse(200, { data: fixedReply });
     }
 
     // Everything below calls Claude: Plus runners who have consented to AI only.
@@ -84,7 +86,7 @@ Deno.serve(async (req) => {
     const anthropic = createAnthropic(ANTHROPIC_KEY);
 
     // Build full user context once — shared across all handlers
-    const ctx = await buildUserContext(supabase, user.id);
+    const ctx = await buildUserContext(supabase, user.id, runnerToday(body.localDate));
 
     let result: unknown;
 

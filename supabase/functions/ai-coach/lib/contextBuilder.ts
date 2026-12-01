@@ -23,10 +23,10 @@ interface ShoeRow {
   brand: string; model: string; nickname: string | null; total_km: number; max_km: number; is_default: boolean;
 }
 
-export async function buildUserContext(supabase: Db, userId: string): Promise<UserContext> {
+export async function buildUserContext(supabase: Db, userId: string, today?: string): Promise<UserContext> {
   const ninetyDaysAgo   = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const todayStr        = todayISODate();
+  const todayStr        = today ?? todayISODate();
 
   const [runsRes, polygonsRes, profileRes, nutritionProfileRes, nutritionLogsRes, eventsRes, shoesRes, activePlanRes, consistencyHistRes] = await Promise.all([
     supabase
@@ -106,9 +106,11 @@ export async function buildUserContext(supabase: Db, userId: string): Promise<Us
     runs90d,
     profileRow?.streak_days ?? 0,
     (consistencyHistRes.data ?? []) as Array<{ consistency_score: number }>,
+    todayStr,
   );
 
   return {
+    today:         todayStr,
     runs90d,
     totalKm90d:    parseFloat(runs90d.reduce((s, r) => s + (r.distance_m ?? 0) / 1000, 0).toFixed(1)),
     weeklyKm:      metrics.weeklyKm,

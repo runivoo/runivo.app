@@ -8,7 +8,7 @@ export const metadata: Metadata = pageMetadata(staticPage('/privacy'));
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="26 November 2026">
+    <LegalPage title="Privacy Policy" updated="1 December 2026">
 
     <h2>Introduction</h2>
     <p>
@@ -24,7 +24,17 @@ export default function PrivacyPage() {
 
     <h3>Waitlist</h3>
     <p>
-      If you join the waitlist on our website we store your email address, the city if you give one, and when you signed up. We use it to email you when Runivo opens and, now and then, with launch news; every broadcast email has an unsubscribe link. We do not share it. To be removed, email us at the address in section 10 and we will delete it; the same goes for any other data you want gone.
+      If you join the waitlist on our website we store your email address, the city if you give one, when you signed up, and where you came from (the device type, and the campaign or website that sent you, if any). We use it to email you when Runivo opens and, now and then, with launch news; every broadcast email has an unsubscribe link. Our email provider (Resend) holds the address so it can send these emails. We do not sell or share it. If you later delete a Runivo account that uses the same email address, we remove that address from the waitlist too. To be removed, email us at the address in section 10 and we will delete it; the same goes for any other data you want gone.
+    </p>
+
+    <h3>Website visits</h3>
+    <p>
+      When you visit runivo.in we use PostHog to count visits: the pages you view, the website that sent you, your country and your device type. We do not use advertising cookies. We respect the Do Not Track and Global Privacy Control signals from your browser: if either is on, we do not record your visit. Crash reports from the website go to Sentry with coordinates and tokens removed.
+    </p>
+
+    <h3>Partner applications</h3>
+    <p>
+      If a brand applies at runivo.in/partners we store the company name, the contact person&apos;s name and email, and the website they give, to reply and to decide whether to list them. Email us to have it deleted.
     </p>
 
     <h3>Precise location (runs)</h3>
@@ -39,7 +49,7 @@ export default function PrivacyPage() {
 
     <h3>Health and fitness</h3>
     <p>
-      Distance, time, pace, heart rate, cadence, elevation and similar workout metrics from your runs. If you allow it, Runivo reads your past running workouts from Apple Health to set a starting baseline, and saves completed runs to Apple Health as workouts. If you connect Garmin, COROS or Polar, we receive the workouts they share. You may also give your age range, sex, height, weight and running goals to personalise targets. You can withdraw consent for imported health data at any time in Settings, which deletes what we imported.
+      Distance, time, pace, heart rate, cadence, elevation and similar workout metrics from your runs. If you allow it, Runivo reads your past running workouts from Apple Health to set a starting baseline, and saves completed runs to Apple Health as workouts. If you connect Garmin, COROS or Polar, we receive the workouts they share. You may also give your age range, sex, height, weight and running goals to personalise targets. You can withdraw consent for imported health data at any time in Settings, which deletes the summary we built from it.
     </p>
 
     <h3>Content you create</h3>
@@ -68,11 +78,13 @@ export default function PrivacyPage() {
     </p>
     <ul>
       <li><strong>Supabase</strong>: hosts our database, sign-in and file storage (everything above).</li>
-      <li><strong>Anthropic</strong> (the PaceX AI coach and Foot scan): only if you agree. See section 4.</li>
+      <li><strong>Anthropic</strong>: the PaceX AI coach and Foot scan, only if you agree (see section 4). Our team also uses it to help sort reports of content that other users flagged: only the reported text and the reason go, never who wrote it or who reported it, and a person decides what happens.</li>
       <li><strong>PostHog</strong>: product analytics events tied to your account ID. You can turn this off in Settings.</li>
       <li><strong>Sentry</strong>: crash and performance reports, not linked to your account.</li>
       <li><strong>Expo and Apple</strong>: delivering push notifications (your push token).</li>
-      <li><strong>Resend</strong>: sending emails such as your optional weekly digest (your email address).</li>
+      <li><strong>Resend</strong>: sending emails: your optional weekly digest, and the waitlist welcome and launch emails (your email address, and the city you gave, if any).</li>
+      <li><strong>Vercel</strong>: hosts the Runivo website.</li>
+      <li><strong>RevenueCat</strong>: only once paid features exist: it processes your subscription status, using your account ID.</li>
       <li><strong>Twilio</strong>: sending sign-in codes by SMS, if you sign in with a phone number (your phone number).</li>
       <li><strong>Apple and Google</strong>: if you sign in with them. <strong>Garmin, COROS and Polar</strong>: only if you connect them, once those connections are available.</li>
       <li><strong>Map, routing and weather services</strong>: to show maps and plan routes, the map area you view and, for routing and weather, approximate coordinates are sent to CARTO, OpenStreetMap-based routing (routing.openstreetmap.de and OpenRouteService), Open-Meteo. These providers also see your IP address.</li>
@@ -84,7 +96,7 @@ export default function PrivacyPage() {
 
     <h2>4. The PaceX AI Coach</h2>
     <p>
-      PaceX and Foot scan are optional. They are off until you read a screen that names Anthropic and agree. After you agree, PaceX sends Anthropic, the company that provides the AI model: your recent runs (distance, time, pace, heart rate and similar), your goal, experience, age range and weight if you added them, imported health data if you turned that on, and anything you type to PaceX. If you use Foot scan, the photo of your foot that you take is sent to work out your arch type. Neither sends your GPS routes, your name or your email. Anthropic uses the data only to produce your reply or read your photo. You can turn PaceX off at any time in Settings under Privacy and data; after that nothing further is sent.
+      PaceX and Foot scan are optional. They are off until you read a screen that names Anthropic and agree. After you agree, PaceX sends Anthropic, the company that provides the AI model: your runs from the last 90 days (distance, time, pace, heart rate, cadence, elevation and calories), your goal, experience, age range, race and race date, run days, and any niggles or break from running you told us about, your training plan and how much of it you have done, the size and freshness of your zones, your PACE and rank, your shoes, nutrition goals and logs if you added them, imported health data if you turned that on, and anything you type to PaceX. If you use Foot scan, the photo of your foot that you take is sent to work out your arch type. Neither sends your GPS routes, your name or your email. Anthropic uses the data only to produce your reply or read your photo. You can turn PaceX off at any time in Settings under Privacy and data; after that nothing further is sent.
     </p>
 
     <h2>5. Retention and Deletion</h2>
@@ -109,7 +121,7 @@ export default function PrivacyPage() {
 
     <h2>8. Children&apos;s Privacy</h2>
     <p>
-      Runivo is not intended for children under 13 and we do not knowingly collect data from them. If you believe a child has given us personal data, contact us and we will delete it promptly.
+      Runivo is not intended for children under 13 and we do not knowingly collect data from them. If you believe a child has given us personal data, contact us and we will delete it promptly. People aged 13 to 17 start with a profile that only their followers can see, live location sharing turned off, and activities visible to followers only, and they cannot turn those protections off. We do not store anyone&apos;s date of birth, only whether they are 13 or over and whether they are under 18.
     </p>
 
     <h2>9. Changes to This Policy</h2>

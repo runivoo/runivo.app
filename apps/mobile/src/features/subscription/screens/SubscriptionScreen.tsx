@@ -89,7 +89,7 @@ export default function SubscriptionScreen() {
             ))}
           </View>
           {/* X6: what never goes behind the paywall. */}
-          <Text style={s.alwaysFree}>Always free: tracking, claiming and defending zones, clubs, safety sharing, privacy controls and the PACE store.</Text>
+          <Text style={s.alwaysFree}>Always free: tracking, claiming and defending zones, clubs, safety sharing, privacy controls and the PACE Store (a few partner rewards are Plus only).</Text>
 
           {loading ? (
             <ActivityIndicator color={C.red} style={{ marginVertical: 28 }} />

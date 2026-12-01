@@ -2,14 +2,14 @@
 // pre-check, signal ranking, run/territory metrics, plan compliance, prompt
 // guardrails and request validation.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { detectRedFlag } from './redFlags.ts';
+import { detectRedFlag, detectSelfHarm, redFlagReply, SAFE_REDIRECT_MESSAGE, SELF_HARM_MESSAGE } from './redFlags.ts';
 import { rankSignals } from './signals.ts';
 import { computeRunMetrics, computeTerritory } from './contextMetrics.ts';
 import { computePlanCompliance } from './planCompliance.ts';
 import { withGuardrails } from './prompts.ts';
 import { parseFoodScanInput, parseRequest } from './requestValidation.ts';
 import { handleQuickPrompts } from './handlers/quickPrompts.ts';
-import { fmtPaceSec, fmtTime } from './format.ts';
+import { fmtPaceSec, fmtTime, runnerToday } from './format.ts';
 import type { RunRecord, UserContext } from './types.ts';
 
 const NOW = new Date('2026-11-24T12:00:00.000Z'); // a Tuesday
@@ -50,6 +50,44 @@ describe('detectRedFlag', () => {
 
   it.each(['My legs feel tight after tempo', 'is pain normal in a marathon block?', '', null, undefined])(
     'leaves %s alone', (text) => expect(detectRedFlag(text)).toBe(false));
+});
+
+describe('wider red flags and self-harm', () => {
+  it.each([
+    'I have shortness of breath on every run', 'my chest hurts when I climb', 'I feel so dizzy I might faint',
+    'I was coughing up blood', 'swelling in my calf and it is hot', 'I think I had heat stroke',
+  ])('flags %s as medical', (text) => {
+    expect(detectRedFlag(text)).toBe(true);
+    expect(redFlagReply(text)).toBe(SAFE_REDIRECT_MESSAGE);
+  });
+
+  it.each([
+    'I want to kill myself', 'I do not want to live any more', 'thinking about suicide', 'I want to die',
+  ])('gives %s the self-harm reply', (text) => {
+    expect(detectSelfHarm(text)).toBe(true);
+    expect(redFlagReply(text)).toBe(SELF_HARM_MESSAGE);
+  });
+  it('names a person and a free line in the self-harm reply', () => {
+    expect(SELF_HARM_MESSAGE).toContain('112');
+    expect(SELF_HARM_MESSAGE).toContain('14416');
+  });
+
+  it.each(['my legs are dead after intervals', 'this hill is killing me', 'dizzy spells are rare for me', 'what is a good tempo pace?'])(
+    'leaves %s to the coach', (text) => expect(redFlagReply(text)).toBeNull());
+});
+
+describe('runnerToday', () => {
+  it('uses the runner\'s date when it is within a day of UTC', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-01T21:00:00Z')); // 02:30 on 2 Dec in India
+    expect(runnerToday('2026-12-02')).toBe('2026-12-02');
+    expect(runnerToday('2026-12-01')).toBe('2026-12-01');
+    vi.useRealTimers();
+  });
+  it('falls back to UTC for anything else', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-01T21:00:00Z'));
+    for (const bad of ['2026-12-09', 'yesterday', '', null, undefined, 42]) expect(runnerToday(bad)).toBe('2026-12-01');
+    vi.useRealTimers();
+  });
 });
 
 describe('rankSignals', () => {
@@ -124,7 +162,7 @@ describe('computePlanCompliance', () => {
       ] },
       { index: 2, startDate: '2026-11-23', focus: 'Build', sessions: [
         { date: '2026-11-23', kind: 'easy', title: 'Missed', distanceKm: 5, status: 'planned' },
-        { date: '2026-11-26', kind: 'tempo', title: 'Tempo', distanceKm: 6, status: 'planned', steps: [{ pace: { fast: 285, slow: 295 } }] },
+        { id: 'w2-tue', date: '2026-11-26', kind: 'tempo', title: 'Tempo', distanceKm: 6, status: 'planned', steps: [{ pace: { fast: 285, slow: 295 } }] },
       ] },
     ],
   };
@@ -136,7 +174,9 @@ describe('computePlanCompliance', () => {
       weekCurrent: 2, sessionsPlannedThisWeek: 2, sessionsCompletedThisWeek: 0, sessionsMissedThisWeek: 1,
       lastWeek: { planned: 2, done: 1 }, streakDays: 6, avgConsistencyLast8Weeks: 80, consistencyLast8Weeks: [90, 70],
     });
-    expect(pc?.upcoming).toEqual(['2026-11-26 (Thu): Tempo, 6 km at 4:45–4:55/km']);
+    expect(pc?.upcoming).toEqual(['2026-11-26 (Thu): Tempo, 6 km at 4:45–4:55/km [id w2-tue]']);
+    // Skipped sessions do not count towards what the plan asks for this week.
+    expect(pc?.kmPlannedThisWeek).toBe(11);
     expect(pc?.race).toBe('10K on 2027-01-18, target 52:30 · this week: Build');
   });
 
