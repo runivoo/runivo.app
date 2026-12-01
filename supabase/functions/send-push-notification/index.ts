@@ -59,6 +59,8 @@ async function sendExpoNotifications(
     body,
     data:     { actionUrl },
     priority: 'high',
+    // Android: the channel the app creates before it saves a token (ensureAndroidChannel).
+    channelId: 'default',
   }));
 
   let sent = 0;

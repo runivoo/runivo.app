@@ -171,6 +171,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.RECORD_AUDIO',
+      // From the React Native template ("draw over other apps"); Runivo never uses it.
+      'android.permission.SYSTEM_ALERT_WINDOW',
     ],
     // Firebase config for push (FCM). Supplied at build time as an EAS file
     // environment variable, never committed. Builds without it simply have no push.
